@@ -485,7 +485,7 @@
       .story-rail { display: none; }
     }
 
-    /* Bespoke Director Cursor: Framing-Bracket Reticle + Ink-Ribbon Trail */
+    /* Bespoke Stick Airplane Flight HUD Cursor + Axis Readouts + Edge Runway Scroll */
     #cursor-trail {
       position: fixed;
       inset: 0;
@@ -497,35 +497,105 @@
     #ux-cursor-reticle {
       position: fixed;
       top: 0; left: 0;
-      width: 34px; height: 34px;
+      width: 48px; height: 36px;
       pointer-events: none;
       z-index: 9999;
       transform: translate(-50%, -50%);
       opacity: 0;
-      transition: width 0.28s cubic-bezier(0.16, 1, 0.3, 1), height 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+      filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.35));
+      transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1), height 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
     }
     #ux-cursor-reticle svg { width: 100%; height: 100%; overflow: visible; }
+    .plane-hud {
+      position: fixed;
+      top: 0; left: 0;
+      pointer-events: none;
+      z-index: 9999;
+      font-family: var(--ds-font-mono);
+      font-size: 0.62rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      padding: 0.14rem 0.44rem;
+      border-radius: 999px;
+      background: rgba(11, 11, 16, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: rgba(248, 247, 244, 0.78);
+      white-space: nowrap;
+      opacity: 0;
+      backdrop-filter: blur(8px);
+      transition: opacity 0.22s ease, border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+    }
+    body.mode-logic .plane-hud {
+      background: rgba(255, 255, 255, 0.92);
+      border-color: rgba(15, 23, 42, 0.22);
+      color: #0f172a;
+    }
+    .plane-hud.is-active {
+      opacity: 1 !important;
+      border-color: var(--ds-accent);
+      color: var(--ds-accent);
+      box-shadow: 0 0 12px rgba(255, 107, 74, 0.28);
+    }
+    #plane-hud-right.is-active {
+      border-color: var(--ds-success);
+      color: var(--ds-success);
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.28);
+    }
+    #plane-hud-bottom {
+      font-size: 0.61rem;
+      color: rgba(248, 247, 244, 0.9);
+      border-color: rgba(56, 189, 248, 0.36);
+    }
+    body.mode-logic #plane-hud-bottom { color: #0f172a; border-color: rgba(26, 115, 232, 0.38); }
+    #plane-hud-bottom.is-landed {
+      border-color: var(--ds-success);
+      color: var(--ds-success);
+    }
+    #plane-hud-bottom.is-scrolling {
+      border-color: var(--ds-accent);
+      color: var(--ds-accent);
+    }
     #ux-cursor-label {
       position: fixed;
       top: 0; left: 0;
       pointer-events: none;
       z-index: 9999;
       font-family: var(--ds-font-mono);
-      font-size: 0.64rem;
-      font-weight: 600;
+      font-size: 0.6rem;
+      font-weight: 700;
       letter-spacing: 0.08em;
-      padding: 0.16rem 0.45rem;
+      padding: 0.14rem 0.42rem;
       border-radius: 4px;
       background: var(--ds-ink);
       color: var(--ds-bg);
       opacity: 0;
-      transform: translate(16px, 16px);
+      transform: translate(-50%, -100%);
       transition: opacity 0.2s ease;
     }
-    body.cursor-hover #ux-cursor-reticle { width: 52px; height: 52px; }
+    body.cursor-hover #ux-cursor-reticle { width: 56px; height: 42px; }
     body.cursor-hover #ux-cursor-label { opacity: 1; }
+    .edge-scroll-glow {
+      position: fixed;
+      left: 0; right: 0;
+      height: 54px;
+      pointer-events: none;
+      z-index: 88;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    #edge-scroll-top {
+      top: 0;
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.24), transparent);
+      border-top: 2px solid rgba(56, 189, 248, 0.65);
+    }
+    #edge-scroll-bottom {
+      bottom: 0;
+      background: linear-gradient(0deg, rgba(52, 211, 153, 0.24), transparent);
+      border-bottom: 2px solid rgba(52, 211, 153, 0.65);
+    }
+    .edge-scroll-glow.active { opacity: 1; }
     @media (hover: none), (prefers-reduced-motion: reduce) {
-      #cursor-trail, #ux-cursor-reticle, #ux-cursor-label { display: none; }
+      #cursor-trail, #ux-cursor-reticle, #ux-cursor-label, .plane-hud, .edge-scroll-glow { display: none; }
     }
 
     /* Scroll Storytelling Section */
@@ -1270,13 +1340,34 @@
       </form>
     </div>
   </div>
+  <div class="edge-scroll-glow" id="edge-scroll-top" aria-hidden="true"></div>
+  <div class="edge-scroll-glow" id="edge-scroll-bottom" aria-hidden="true"></div>
   <canvas id="cursor-trail" aria-hidden="true"></canvas>
   <div id="ux-cursor-reticle" aria-hidden="true">
-    <svg viewBox="0 0 36 36" fill="none">
-      <path d="M2 10V2h8M26 2h8v8M34 26v8h-8M10 34H2v-8" stroke="var(--ds-accent)" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="M18 13v10M13 18h10" stroke="var(--ds-success)" stroke-width="1.5" stroke-linecap="round"/>
+    <svg viewBox="0 0 48 34" fill="none">
+      <!-- Vertical tail fin + top beacon -->
+      <path d="M24 14.5V4.5" stroke="var(--ds-accent)" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="24" cy="4.2" r="1.8" fill="var(--ds-accent)"/>
+      <!-- Rear horizontal stabilizer (tailplane) -->
+      <path d="M14.5 13.4H33.5" stroke="var(--ds-ink)" stroke-width="1.5" stroke-linecap="round" opacity="0.9"/>
+      <!-- Main wide swept stick wings (tail-on view with slight dihedral) -->
+      <path d="M20.2 18.6L3 16.8M27.8 18.6L45 16.8" stroke="var(--ds-accent)" stroke-width="2.1" stroke-linecap="round"/>
+      <!-- Wingtip navigation lights (red port, green starboard) -->
+      <circle cx="3" cy="16.8" r="1.7" fill="#ff4d5e"/>
+      <circle cx="45" cy="16.8" r="1.7" fill="var(--ds-success)"/>
+      <!-- Twin under-wing stick engine pods / exhaust rings -->
+      <circle cx="15" cy="21" r="2.2" stroke="var(--ds-ink)" stroke-width="1.4"/>
+      <circle cx="33" cy="21" r="2.2" stroke="var(--ds-ink)" stroke-width="1.4"/>
+      <circle cx="15" cy="21" r="0.9" fill="#38bdf8"/>
+      <circle cx="33" cy="21" r="0.9" fill="#38bdf8"/>
+      <!-- Fuselage rear cylinder / center stick cone -->
+      <circle cx="24" cy="18.2" r="3.9" stroke="var(--ds-ink)" stroke-width="1.9" fill="rgba(11,11,16,0.65)"/>
+      <circle cx="24" cy="18.2" r="1.3" fill="var(--ds-success)"/>
     </svg>
   </div>
+  <div class="plane-hud" id="plane-hud-left" aria-hidden="true">&larr; 0px</div>
+  <div class="plane-hud" id="plane-hud-right" aria-hidden="true">0px &rarr;</div>
+  <div class="plane-hud" id="plane-hud-bottom" aria-hidden="true">&darr; 0px TO LAND</div>
   <div id="ux-cursor-label" aria-hidden="true">INSPECT</div>
   <div class="ambient-bg" aria-hidden="true">
     <div class="orb orb-1"></div>
@@ -1930,6 +2021,7 @@
     <span style="display:inline-flex; align-items:center; gap:0.6rem;">
       <span><strong style="color:var(--ds-success);">●</strong> SG-UI v1.1 Online</span>
       <button type="button" id="footer-grid-btn" onclick="document.body.classList.toggle('show-grid')" style="border:1px solid var(--ds-border); background:var(--ds-surface); color:var(--ds-ink); font-family:inherit; font-size:0.68rem; font-weight:600; padding:0.18rem 0.55rem; border-radius:999px; cursor:pointer;">12-Col Grid</button>
+      <button type="button" id="flight-scroll-btn" onclick="window.toggleFlightScroll && window.toggleFlightScroll()" style="border:1px solid var(--ds-border); background:var(--ds-surface); color:var(--ds-success); font-family:inherit; font-size:0.68rem; font-weight:600; padding:0.18rem 0.55rem; border-radius:999px; cursor:pointer;">Flight Scroll: ON</button>
     </span>
     <span id="cursor-xy">x: 0 &middot; y: 0</span>
   </div>
@@ -2098,6 +2190,11 @@
     function initKineticCursor() {
       const reticle = document.getElementById('ux-cursor-reticle');
       const label = document.getElementById('ux-cursor-label');
+      const hudLeft = document.getElementById('plane-hud-left');
+      const hudRight = document.getElementById('plane-hud-right');
+      const hudBottom = document.getElementById('plane-hud-bottom');
+      const edgeTop = document.getElementById('edge-scroll-top');
+      const edgeBottom = document.getElementById('edge-scroll-bottom');
       const canvas = document.getElementById('cursor-trail');
       if (!reticle || !canvas || window.matchMedia('(hover: none), (prefers-reduced-motion: reduce)').matches) return;
 
@@ -2106,21 +2203,60 @@
       let h = canvas.height = window.innerHeight;
       window.addEventListener('resize', () => { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; });
 
-      let tx = w / 2, ty = h / 2, rx = tx, ry = ty, vx = 0, vy = 0, angle = 0;
-      const trail = [], sparks = [];
+      let autoScrollEnabled = true;
+      window.toggleFlightScroll = () => {
+        autoScrollEnabled = !autoScrollEnabled;
+        const btn = document.getElementById('flight-scroll-btn');
+        if (btn) {
+          btn.textContent = autoScrollEnabled ? 'Flight Scroll: ON' : 'Flight Scroll: OFF';
+          btn.style.color = autoScrollEnabled ? 'var(--ds-success)' : 'var(--ds-muted)';
+        }
+        if (!autoScrollEnabled) {
+          if (edgeTop) edgeTop.classList.remove('active');
+          if (edgeBottom) edgeBottom.classList.remove('active');
+        }
+      };
+
+      let tx = w / 2, ty = h / 2, rx = tx, ry = ty, vx = 0, vy = 0, bank = 0, pitch = 1;
+      let hasMoved = false, lastMoveTime = 0, moveDir = 0;
+      let moveLeftPx = 0, moveRightPx = 0;
+      const trailL = [], trailR = [], sparks = [];
       const colors = ['#ff6b4a', '#c084fc', '#38bdf8', '#34d399'];
 
       window.addEventListener('mousemove', e => {
+        const dx = hasMoved ? e.clientX - tx : 0;
         tx = e.clientX; ty = e.clientY;
+        hasMoved = true;
+        lastMoveTime = performance.now();
+
+        if (Math.abs(dx) >= 1) {
+          if (dx < 0) {
+            if (moveDir === 1) moveRightPx = Math.round(moveRightPx * 0.45);
+            moveDir = -1;
+            moveLeftPx = Math.min(9999, moveLeftPx + Math.abs(dx));
+          } else {
+            if (moveDir === -1) moveLeftPx = Math.round(moveLeftPx * 0.45);
+            moveDir = 1;
+            moveRightPx = Math.min(9999, moveRightPx + dx);
+          }
+        }
+
         reticle.style.opacity = '1';
-        trail.push({ x: tx, y: ty, life: 1 });
-        if (trail.length > 22) trail.shift();
+        if (hudLeft) hudLeft.style.opacity = '0.9';
+        if (hudRight) hudRight.style.opacity = '0.9';
+        if (hudBottom) hudBottom.style.opacity = '0.96';
+      });
+
+      document.addEventListener('mouseleave', () => {
+        hasMoved = false;
+        if (edgeTop) edgeTop.classList.remove('active');
+        if (edgeBottom) edgeBottom.classList.remove('active');
       });
 
       window.addEventListener('mousedown', e => {
         for (let i = 0; i < 8; i++) {
           const a = (Math.PI * 2 * i) / 8;
-          sparks.push({ x: e.clientX, y: e.clientY, vx: Math.cos(a) * 2.6, vy: Math.sin(a) * 2.6, life: 1, c: colors[i % colors.length] });
+          sparks.push({ x: e.clientX, y: e.clientY, vx: Math.cos(a) * 2.8, vy: Math.sin(a) * 2.8, life: 1, c: colors[i % colors.length] });
         }
       });
 
@@ -2140,38 +2276,169 @@
         el.addEventListener('mouseleave', () => document.body.classList.remove('cursor-hover'));
       });
 
+      const normAngle = a => ((a + 540) % 360) - 180;
+
       (function loop() {
-        // Multi-stage spring physics
+        const now = performance.now();
+        // Multi-stage spring physics for stick airplane
         const ax = (tx - rx) * 0.22;
         const ay = (ty - ry) * 0.22;
         vx = (vx + ax) * 0.68;
         vy = (vy + ay) * 0.68;
         rx += vx; ry += vy;
-        angle = Math.max(-18, Math.min(18, vx * 1.4));
 
+        const speed = Math.hypot(vx, vy);
+        // Tail-view flight attitude: roll-bank left/right & subtle pitch scale up/down (never flips upside down)
+        const targetBank = Math.max(-28, Math.min(28, vx * 1.45));
+        const targetPitch = Math.max(0.86, Math.min(1.16, 1 - vy * 0.008));
+        bank += (targetBank - bank) * 0.18;
+        pitch += (targetPitch - pitch) * 0.18;
+
+        // Smooth decay on directional moving pixel counters when settled
+        if (now - lastMoveTime > 420) {
+          moveLeftPx *= 0.88;
+          moveRightPx *= 0.88;
+          if (moveLeftPx < 1) moveLeftPx = 0;
+          if (moveRightPx < 1) moveRightPx = 0;
+          if (moveLeftPx === 0 && moveRightPx === 0) moveDir = 0;
+        }
+
+        // Top / Bottom Edge Auto-Scroll (Climb / Descend)
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const remaining = Math.max(0, Math.round(maxScroll - window.scrollY));
+        const plateOpen = document.getElementById('plate-modal')?.classList.contains('open');
+        const islandOpen = document.getElementById('dynamic-island')?.classList.contains('expanded');
+        const typing = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName || '');
+        const zone = 88;
+        let scrollMode = 0; // -1 climb (up), +1 descend (down)
+
+        if (hasMoved && autoScrollEnabled && !plateOpen && !islandOpen && !typing) {
+          if (ty < zone && window.scrollY > 1) {
+            const k = 1 - Math.max(0, ty) / zone;
+            window.scrollBy(0, -Math.pow(k, 1.55) * 11.5);
+            scrollMode = -1;
+          } else if (ty > h - zone && remaining > 0) {
+            const k = 1 - Math.max(0, h - ty) / zone;
+            window.scrollBy(0, Math.pow(k, 1.55) * 11.5);
+            scrollMode = 1;
+          }
+        }
+        if (edgeTop) edgeTop.classList.toggle('active', scrollMode === -1);
+        if (edgeBottom) edgeBottom.classList.toggle('active', scrollMode === 1);
+
+        // Position Tail-View Stick Airplane SVG (banks on turn, pitches on climb/descent)
+        const rad = bank * Math.PI / 180;
         reticle.style.left = rx + 'px';
         reticle.style.top = ry + 'px';
-        reticle.style.transform = `translate(-50%, -50%) rotate(${angle}deg)`;
+        reticle.style.transform = `translate(-50%, -50%) rotate(${bank}deg) scaleY(${pitch.toFixed(3)})`;
+
+        // Left & Right Wingtip Moving Pixel Readouts (horizontal & clamped cleanly inside viewport)
+        const leftX = Math.max(58, Math.min(w - 150, rx - 38));
+        const rightX = Math.max(150, Math.min(w - 58, rx + 38));
+        const midY = Math.max(24, Math.min(h - 62, ry));
+        if (hudLeft) {
+          hudLeft.style.left = leftX + 'px';
+          hudLeft.style.top = midY + 'px';
+          hudLeft.style.transform = 'translate(-100%, -50%)';
+          const lp = Math.round(moveLeftPx);
+          hudLeft.textContent = lp > 0 ? `\u2190 ${lp}px` : `x:${Math.round(rx)}`;
+          hudLeft.classList.toggle('is-active', moveDir === -1 && lp > 0);
+        }
+        if (hudRight) {
+          hudRight.style.left = rightX + 'px';
+          hudRight.style.top = midY + 'px';
+          hudRight.style.transform = 'translate(0%, -50%)';
+          const rp = Math.round(moveRightPx);
+          hudRight.textContent = rp > 0 ? `${rp}px \u2192` : `sp:${Math.round(speed)}`;
+          hudRight.classList.toggle('is-active', moveDir === 1 && rp > 0);
+        }
+
+        // Bottom "Pixels to Land" Runway Distance Readout
+        if (hudBottom) {
+          const bx = Math.max(82, Math.min(w - 82, rx));
+          const by = Math.min(h - 38, Math.max(56, ry + 32));
+          hudBottom.style.left = bx + 'px';
+          hudBottom.style.top = by + 'px';
+          hudBottom.style.transform = 'translate(-50%, 0)';
+          const remFmt = remaining.toLocaleString();
+          if (remaining <= 8) {
+            hudBottom.textContent = '\u2708 LANDED \u00b7 0px';
+            hudBottom.classList.add('is-landed');
+            hudBottom.classList.remove('is-scrolling');
+          } else if (scrollMode === -1) {
+            hudBottom.textContent = `\u25b2 CLIMB \u00b7 ${remFmt}px TO LAND`;
+            hudBottom.classList.add('is-scrolling');
+            hudBottom.classList.remove('is-landed');
+          } else if (scrollMode === 1) {
+            hudBottom.textContent = `\u25bc DESCEND \u00b7 ${remFmt}px TO LAND`;
+            hudBottom.classList.add('is-scrolling');
+            hudBottom.classList.remove('is-landed');
+          } else {
+            hudBottom.textContent = `\u2193 ${remFmt}px TO LAND`;
+            hudBottom.classList.remove('is-landed', 'is-scrolling');
+          }
+        }
+
+        // Contextual Action Tag above plane nose on hover
         if (label) {
-          label.style.left = rx + 'px';
-          label.style.top = ry + 'px';
+          label.style.left = Math.max(46, Math.min(w - 46, rx)) + 'px';
+          label.style.top = Math.max(24, ry - 26) + 'px';
+        }
+
+        // Twin Engine Exhaust Contrails (anchored to the banked tail-view engine pods)
+        if (hasMoved && speed > 0.35) {
+          const ex = 9.5;
+          const ey = 3.2;
+          const lx = rx + (-ex * Math.cos(rad) - ey * Math.sin(rad));
+          const ly = ry + (-ex * Math.sin(rad) + ey * Math.cos(rad));
+          const rrx = rx + (ex * Math.cos(rad) - ey * Math.sin(rad));
+          const rry = ry + (ex * Math.sin(rad) + ey * Math.cos(rad));
+          trailL.push({ x: lx, y: ly, life: 1 });
+          trailR.push({ x: rrx, y: rry, life: 1 });
+          if (trailL.length > 20) trailL.shift();
+          if (trailR.length > 20) trailR.shift();
         }
 
         ctx.clearRect(0, 0, w, h);
-        // Luminous Ink-Ribbon Trail
-        for (let i = 1; i < trail.length; i++) {
-          const p0 = trail[i - 1], p1 = trail[i];
-          p0.life *= 0.88;
+        const isLogic = document.body.classList.contains('mode-logic');
+        const drawTrail = (arr, col) => {
+          for (let i = 1; i < arr.length; i++) {
+            const p0 = arr[i - 1], p1 = arr[i];
+            p0.life *= 0.9;
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.strokeStyle = isLogic ? '#1a73e8' : col;
+            ctx.globalAlpha = Math.max(0, p0.life * 0.48);
+            ctx.lineWidth = Math.max(0.7, p0.life * 2.2);
+            ctx.lineCap = 'round';
+            ctx.stroke();
+          }
+        };
+        drawTrail(trailL, '#ff6b4a');
+        drawTrail(trailR, '#38bdf8');
+
+        // Subtle dashed axis lines connecting airplane to Left/Right pixel badges
+        if (hasMoved) {
+          ctx.setLineDash([2, 3]);
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = moveDir === -1 ? '#ff6b4a' : (isLogic ? 'rgba(15,23,42,0.22)' : 'rgba(255,255,255,0.2)');
+          ctx.globalAlpha = moveDir === -1 ? 0.72 : 0.35;
           ctx.beginPath();
-          ctx.moveTo(p0.x, p0.y);
-          ctx.lineTo(p1.x, p1.y);
-          ctx.strokeStyle = document.body.classList.contains('mode-logic') ? '#1a73e8' : colors[i % colors.length];
-          ctx.globalAlpha = Math.max(0, p0.life * 0.55);
-          ctx.lineWidth = Math.max(0.8, p0.life * 3.2);
-          ctx.lineCap = 'round';
+          ctx.moveTo(rx - 18, ry);
+          ctx.lineTo(leftX, midY);
           ctx.stroke();
+
+          ctx.strokeStyle = moveDir === 1 ? '#34d399' : (isLogic ? 'rgba(15,23,42,0.22)' : 'rgba(255,255,255,0.2)');
+          ctx.globalAlpha = moveDir === 1 ? 0.72 : 0.35;
+          ctx.beginPath();
+          ctx.moveTo(rx + 18, ry);
+          ctx.lineTo(rightX, midY);
+          ctx.stroke();
+          ctx.setLineDash([]);
         }
-        // Click Burst Particles
+
+        // Click Radar Burst Particles
         for (let i = sparks.length - 1; i >= 0; i--) {
           const s = sparks[i];
           s.x += s.vx; s.y += s.vy; s.life *= 0.9;
