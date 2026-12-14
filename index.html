@@ -2222,29 +2222,64 @@
       let moveLeftPx = 0, moveRightPx = 0;
       const trailL = [], trailR = [], sparks = [];
       const colors = ['#ff6b4a', '#c084fc', '#38bdf8', '#34d399'];
+      const keys = { left: false, right: false, up: false, down: false, shift: false };
+
+      const keyBlocked = () => {
+        const tag = document.activeElement?.tagName || '';
+        const plateOpen = document.getElementById('plate-modal')?.classList.contains('open');
+        const islandOpen = document.getElementById('dynamic-island')?.classList.contains('expanded');
+        return plateOpen || islandOpen || ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag);
+      };
+      const recordHoriz = dx => {
+        if (Math.abs(dx) < 0.5) return;
+        if (dx < 0) {
+          if (moveDir === 1) moveRightPx = Math.round(moveRightPx * 0.45);
+          moveDir = -1;
+          moveLeftPx = Math.min(9999, moveLeftPx + Math.abs(dx));
+        } else {
+          if (moveDir === -1) moveLeftPx = Math.round(moveLeftPx * 0.45);
+          moveDir = 1;
+          moveRightPx = Math.min(9999, moveRightPx + dx);
+        }
+      };
+      const revealHud = () => {
+        reticle.style.opacity = '1';
+        if (hudLeft) hudLeft.style.opacity = '0.9';
+        if (hudRight) hudRight.style.opacity = '0.9';
+        if (hudBottom) hudBottom.style.opacity = '0.96';
+      };
+
+      window.addEventListener('keydown', e => {
+        if (keyBlocked()) return;
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+        e.preventDefault();
+        keys.shift = e.shiftKey;
+        if (e.key === 'ArrowLeft') keys.left = true;
+        if (e.key === 'ArrowRight') keys.right = true;
+        if (e.key === 'ArrowUp') keys.up = true;
+        if (e.key === 'ArrowDown') keys.down = true;
+        hasMoved = true;
+        lastMoveTime = performance.now();
+        revealHud();
+      });
+      window.addEventListener('keyup', e => {
+        keys.shift = e.shiftKey;
+        if (e.key === 'ArrowLeft') keys.left = false;
+        if (e.key === 'ArrowRight') keys.right = false;
+        if (e.key === 'ArrowUp') keys.up = false;
+        if (e.key === 'ArrowDown') keys.down = false;
+      });
+      window.addEventListener('blur', () => {
+        keys.left = keys.right = keys.up = keys.down = keys.shift = false;
+      });
 
       window.addEventListener('mousemove', e => {
         const dx = hasMoved ? e.clientX - tx : 0;
         tx = e.clientX; ty = e.clientY;
         hasMoved = true;
         lastMoveTime = performance.now();
-
-        if (Math.abs(dx) >= 1) {
-          if (dx < 0) {
-            if (moveDir === 1) moveRightPx = Math.round(moveRightPx * 0.45);
-            moveDir = -1;
-            moveLeftPx = Math.min(9999, moveLeftPx + Math.abs(dx));
-          } else {
-            if (moveDir === -1) moveLeftPx = Math.round(moveLeftPx * 0.45);
-            moveDir = 1;
-            moveRightPx = Math.min(9999, moveRightPx + dx);
-          }
-        }
-
-        reticle.style.opacity = '1';
-        if (hudLeft) hudLeft.style.opacity = '0.9';
-        if (hudRight) hudRight.style.opacity = '0.9';
-        if (hudBottom) hudBottom.style.opacity = '0.96';
+        recordHoriz(dx);
+        revealHud();
       });
 
       document.addEventListener('mouseleave', () => {
@@ -2280,6 +2315,24 @@
 
       (function loop() {
         const now = performance.now();
+        // Smooth Keyboard Arrow Flight Control (ArrowLeft/Right/Up/Down, hold Shift for boost)
+        if (!keyBlocked() && (keys.left || keys.right || keys.up || keys.down)) {
+          const step = keys.shift ? 14 : 8.5;
+          let kdx = 0, kdy = 0;
+          if (keys.left) kdx -= step;
+          if (keys.right) kdx += step;
+          if (keys.up) kdy -= step;
+          if (keys.down) kdy += step;
+          const prevTx = tx;
+          tx = Math.max(24, Math.min(w - 24, tx + kdx));
+          ty = Math.max(18, Math.min(h - 18, ty + kdy));
+          recordHoriz(tx - prevTx);
+          lastMoveTime = now;
+          hasMoved = true;
+          revealHud();
+          const xyEl = document.getElementById('cursor-xy');
+          if (xyEl) xyEl.textContent = `x: ${Math.round(tx)} \u00b7 y: ${Math.round(ty)}`;
+        }
         // Multi-stage spring physics for stick airplane
         const ax = (tx - rx) * 0.22;
         const ay = (ty - ry) * 0.22;
