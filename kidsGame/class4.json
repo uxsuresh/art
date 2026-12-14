@@ -1,0 +1,936 @@
+{
+ "class": "4",
+ "notes": {},
+ "questions": [
+  {
+   "subject": "Maths",
+   "month": "Apr",
+   "chapter": "Large Numbers",
+   "q": "What is the place value of 7 in 47,325?",
+   "options": [
+    "7",
+    "700",
+    "7,000",
+    "70,000"
+   ],
+   "answer": 2,
+   "explain": "7 is in the thousands place, so 7,000.",
+   "id": "4-0"
+  },
+  {
+   "subject": "Maths",
+   "month": "Jun",
+   "chapter": "Large Numbers",
+   "q": "Which is the greatest?",
+   "options": [
+    "9,099",
+    "9,909",
+    "9,990",
+    "9,900"
+   ],
+   "answer": 2,
+   "explain": "Compare digit by digit: 9,990 is largest.",
+   "id": "4-1"
+  },
+  {
+   "subject": "Maths",
+   "month": "Jul",
+   "chapter": "Addition & Subtraction",
+   "q": "5,438 + 2,567 = ?",
+   "options": [
+    "7,905",
+    "8,005",
+    "8,105",
+    "7,995"
+   ],
+   "answer": 1,
+   "explain": "5,438 + 2,567 = 8,005.",
+   "id": "4-2"
+  },
+  {
+   "subject": "Maths",
+   "month": "Jul",
+   "chapter": "Addition & Subtraction",
+   "q": "9,000 − 3,456 = ?",
+   "options": [
+    "5,544",
+    "5,654",
+    "6,544",
+    "5,456"
+   ],
+   "answer": 0,
+   "explain": "9,000 − 3,456 = 5,544.",
+   "id": "4-3"
+  },
+  {
+   "subject": "Maths",
+   "month": "Aug",
+   "chapter": "Multiplication",
+   "q": "245 × 4 = ?",
+   "options": [
+    "880",
+    "960",
+    "980",
+    "990"
+   ],
+   "answer": 2,
+   "explain": "245 × 4 = 980.",
+   "id": "4-4"
+  },
+  {
+   "subject": "Maths",
+   "month": "Aug",
+   "chapter": "Multiplication",
+   "q": "Any number multiplied by 0 gives…",
+   "options": [
+    "the number",
+    "1",
+    "0",
+    "10"
+   ],
+   "answer": 2,
+   "explain": "Zero property of multiplication.",
+   "id": "4-5"
+  },
+  {
+   "subject": "Maths",
+   "month": "Sep",
+   "chapter": "Division",
+   "q": "96 ÷ 8 = ?",
+   "options": [
+    "11",
+    "12",
+    "13",
+    "14"
+   ],
+   "answer": 1,
+   "explain": "8 × 12 = 96.",
+   "id": "4-6"
+  },
+  {
+   "subject": "Maths",
+   "month": "Oct",
+   "chapter": "Factors & Multiples",
+   "q": "Which is a factor of 24?",
+   "options": [
+    "5",
+    "7",
+    "8",
+    "9"
+   ],
+   "answer": 2,
+   "explain": "24 = 8 × 3.",
+   "id": "4-7"
+  },
+  {
+   "subject": "Maths",
+   "month": "Oct",
+   "chapter": "Factors & Multiples",
+   "q": "The first multiple of any number is…",
+   "options": [
+    "0",
+    "1",
+    "the number itself",
+    "10"
+   ],
+   "answer": 2,
+   "explain": "Number × 1 = itself.",
+   "id": "4-8"
+  },
+  {
+   "subject": "Maths",
+   "month": "Nov",
+   "chapter": "Fractions",
+   "q": "Which fraction is equal to 1/2?",
+   "options": [
+    "2/3",
+    "3/6",
+    "2/5",
+    "3/5"
+   ],
+   "answer": 1,
+   "explain": "3/6 simplifies to 1/2.",
+   "id": "4-9"
+  },
+  {
+   "subject": "Maths",
+   "month": "Nov",
+   "chapter": "Fractions",
+   "q": "In 3/7, the denominator is…",
+   "options": [
+    "3",
+    "7",
+    "10",
+    "4"
+   ],
+   "answer": 1,
+   "explain": "The bottom number is the denominator.",
+   "id": "4-10"
+  },
+  {
+   "subject": "Maths",
+   "month": "Dec",
+   "chapter": "Measurement",
+   "q": "1 kilometre = ? metres",
+   "options": [
+    "10",
+    "100",
+    "1,000",
+    "10,000"
+   ],
+   "answer": 2,
+   "explain": "",
+   "id": "4-11"
+  },
+  {
+   "subject": "Maths",
+   "month": "Jan",
+   "chapter": "Time",
+   "q": "How many minutes in 2 hours?",
+   "options": [
+    "100",
+    "120",
+    "140",
+    "200"
+   ],
+   "answer": 1,
+   "explain": "60 × 2 = 120.",
+   "id": "4-12"
+  },
+  {
+   "subject": "Maths",
+   "month": "Feb",
+   "chapter": "Geometry",
+   "q": "How many sides does a hexagon have?",
+   "options": [
+    "5",
+    "6",
+    "7",
+    "8"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-13"
+  },
+  {
+   "subject": "Maths",
+   "month": "Feb",
+   "chapter": "Perimeter",
+   "q": "Perimeter of a square with side 5 cm?",
+   "options": [
+    "10 cm",
+    "15 cm",
+    "20 cm",
+    "25 cm"
+   ],
+   "answer": 2,
+   "explain": "4 × 5 = 20 cm.",
+   "id": "4-14"
+  },
+  {
+   "subject": "Science",
+   "month": "Apr",
+   "chapter": "Plants",
+   "q": "Which part of the plant makes food?",
+   "options": [
+    "Root",
+    "Stem",
+    "Leaf",
+    "Flower"
+   ],
+   "answer": 2,
+   "explain": "Leaves make food by photosynthesis.",
+   "id": "4-15"
+  },
+  {
+   "subject": "Science",
+   "month": "Jun",
+   "chapter": "Plants",
+   "q": "Plants take in which gas to make food?",
+   "options": [
+    "Oxygen",
+    "Carbon dioxide",
+    "Nitrogen",
+    "Hydrogen"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-16"
+  },
+  {
+   "subject": "Science",
+   "month": "Jul",
+   "chapter": "Animals",
+   "q": "Animals that eat only plants are called…",
+   "options": [
+    "Carnivores",
+    "Herbivores",
+    "Omnivores",
+    "Insects"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-17"
+  },
+  {
+   "subject": "Science",
+   "month": "Jul",
+   "chapter": "Animals",
+   "q": "Which animal breathes through gills?",
+   "options": [
+    "Frog adult",
+    "Fish",
+    "Whale",
+    "Dog"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-18"
+  },
+  {
+   "subject": "Science",
+   "month": "Aug",
+   "chapter": "Our Body",
+   "q": "Which organ pumps blood?",
+   "options": [
+    "Lungs",
+    "Brain",
+    "Heart",
+    "Stomach"
+   ],
+   "answer": 2,
+   "explain": "",
+   "id": "4-19"
+  },
+  {
+   "subject": "Science",
+   "month": "Aug",
+   "chapter": "Teeth",
+   "q": "How many milk teeth does a child have?",
+   "options": [
+    "20",
+    "28",
+    "32",
+    "16"
+   ],
+   "answer": 0,
+   "explain": "",
+   "id": "4-20"
+  },
+  {
+   "subject": "Science",
+   "month": "Sep",
+   "chapter": "Food",
+   "q": "Which nutrient helps us grow and repair the body?",
+   "options": [
+    "Fats",
+    "Proteins",
+    "Water",
+    "Fibre"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-21"
+  },
+  {
+   "subject": "Science",
+   "month": "Oct",
+   "chapter": "Matter",
+   "q": "Water vapour is which state of matter?",
+   "options": [
+    "Solid",
+    "Liquid",
+    "Gas",
+    "None"
+   ],
+   "answer": 2,
+   "explain": "",
+   "id": "4-22"
+  },
+  {
+   "subject": "Science",
+   "month": "Nov",
+   "chapter": "Air & Water",
+   "q": "Water turning into ice is called…",
+   "options": [
+    "Melting",
+    "Freezing",
+    "Boiling",
+    "Evaporation"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-23"
+  },
+  {
+   "subject": "Science",
+   "month": "Dec",
+   "chapter": "Force",
+   "q": "A push or a pull is called…",
+   "options": [
+    "Energy",
+    "Force",
+    "Work",
+    "Motion"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-24"
+  },
+  {
+   "subject": "Science",
+   "month": "Jan",
+   "chapter": "Solar System",
+   "q": "Which planet is called the Red Planet?",
+   "options": [
+    "Venus",
+    "Mars",
+    "Jupiter",
+    "Saturn"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-25"
+  },
+  {
+   "subject": "Social Studies",
+   "month": "Apr",
+   "chapter": "Maps",
+   "q": "The direction where the sun rises is…",
+   "options": [
+    "North",
+    "South",
+    "East",
+    "West"
+   ],
+   "answer": 2,
+   "explain": "",
+   "id": "4-26"
+  },
+  {
+   "subject": "Social Studies",
+   "month": "Jun",
+   "chapter": "India",
+   "q": "How many states does India have?",
+   "options": [
+    "26",
+    "28",
+    "29",
+    "30"
+   ],
+   "answer": 1,
+   "explain": "India has 28 states and 8 union territories.",
+   "id": "4-27"
+  },
+  {
+   "subject": "Social Studies",
+   "month": "Jul",
+   "chapter": "Northern Mountains",
+   "q": "The highest mountain range in India is…",
+   "options": [
+    "Aravalli",
+    "Western Ghats",
+    "Himalayas",
+    "Vindhya"
+   ],
+   "answer": 2,
+   "explain": "",
+   "id": "4-28"
+  },
+  {
+   "subject": "Social Studies",
+   "month": "Aug",
+   "chapter": "Rivers",
+   "q": "Which river is the longest in India?",
+   "options": [
+    "Yamuna",
+    "Ganga",
+    "Kaveri",
+    "Narmada"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-29"
+  },
+  {
+   "subject": "Social Studies",
+   "month": "Sep",
+   "chapter": "Deserts",
+   "q": "The Thar Desert is mainly in…",
+   "options": [
+    "Kerala",
+    "Rajasthan",
+    "Assam",
+    "Bihar"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-30"
+  },
+  {
+   "subject": "Social Studies",
+   "month": "Oct",
+   "chapter": "Coastal Plains",
+   "q": "Karnataka's coastline is on the…",
+   "options": [
+    "Bay of Bengal",
+    "Arabian Sea",
+    "Indian Ocean only",
+    "Palk Strait"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-31"
+  },
+  {
+   "subject": "Social Studies",
+   "month": "Nov",
+   "chapter": "Government",
+   "q": "Who is the head of a state government?",
+   "options": [
+    "Governor",
+    "Chief Minister",
+    "Prime Minister",
+    "Mayor"
+   ],
+   "answer": 1,
+   "explain": "The Governor is the formal head; the Chief Minister leads the government.",
+   "id": "4-32"
+  },
+  {
+   "subject": "Social Studies",
+   "month": "Dec",
+   "chapter": "Transport",
+   "q": "Which is the fastest mode of transport?",
+   "options": [
+    "Ship",
+    "Train",
+    "Aeroplane",
+    "Bus"
+   ],
+   "answer": 2,
+   "explain": "",
+   "id": "4-33"
+  },
+  {
+   "subject": "English",
+   "month": "Apr",
+   "chapter": "Nouns",
+   "q": "Which word is a proper noun?",
+   "options": [
+    "city",
+    "Bengaluru",
+    "river",
+    "boy"
+   ],
+   "answer": 1,
+   "explain": "Names of particular places are proper nouns.",
+   "id": "4-34"
+  },
+  {
+   "subject": "English",
+   "month": "Jun",
+   "chapter": "Pronouns",
+   "q": "Choose the pronoun: \"___ is my friend.\"",
+   "options": [
+    "She",
+    "Run",
+    "Happy",
+    "Quickly"
+   ],
+   "answer": 0,
+   "explain": "",
+   "id": "4-35"
+  },
+  {
+   "subject": "English",
+   "month": "Jul",
+   "chapter": "Verbs",
+   "q": "Past tense of \"go\" is…",
+   "options": [
+    "goed",
+    "went",
+    "gone",
+    "going"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-36"
+  },
+  {
+   "subject": "English",
+   "month": "Aug",
+   "chapter": "Adjectives",
+   "q": "Find the adjective: \"The tall tree swayed.\"",
+   "options": [
+    "The",
+    "tall",
+    "tree",
+    "swayed"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-37"
+  },
+  {
+   "subject": "English",
+   "month": "Sep",
+   "chapter": "Opposites",
+   "q": "Opposite of \"ancient\"?",
+   "options": [
+    "old",
+    "modern",
+    "huge",
+    "weak"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-38"
+  },
+  {
+   "subject": "English",
+   "month": "Oct",
+   "chapter": "Plurals",
+   "q": "Plural of \"child\"?",
+   "options": [
+    "childs",
+    "childes",
+    "children",
+    "childrens"
+   ],
+   "answer": 2,
+   "explain": "",
+   "id": "4-39"
+  },
+  {
+   "subject": "English",
+   "month": "Nov",
+   "chapter": "Articles",
+   "q": "\"She ate ___ apple.\"",
+   "options": [
+    "a",
+    "an",
+    "the two",
+    "some a"
+   ],
+   "answer": 1,
+   "explain": "Use \"an\" before vowel sounds.",
+   "id": "4-40"
+  },
+  {
+   "subject": "English",
+   "month": "Dec",
+   "chapter": "Adverbs",
+   "q": "Find the adverb: \"He ran quickly.\"",
+   "options": [
+    "He",
+    "ran",
+    "quickly",
+    "none"
+   ],
+   "answer": 2,
+   "explain": "",
+   "id": "4-41"
+  },
+  {
+   "subject": "Kannada",
+   "month": "Jun",
+   "chapter": "ಸ್ವರಗಳು",
+   "q": "ಕನ್ನಡ ವರ್ಣಮಾಲೆಯಲ್ಲಿ ಸ್ವರಗಳು ಎಷ್ಟು?",
+   "options": [
+    "10",
+    "13",
+    "16",
+    "34"
+   ],
+   "answer": 1,
+   "explain": "ಕನ್ನಡದಲ್ಲಿ 13 ಸ್ವರಗಳು.",
+   "id": "4-42"
+  },
+  {
+   "subject": "Kannada",
+   "month": "Jul",
+   "chapter": "ವಿರುದ್ಧ ಪದ",
+   "q": "\"ದೊಡ್ಡ\" ಪದದ ವಿರುದ್ಧ ಪದ?",
+   "options": [
+    "ಚಿಕ್ಕ",
+    "ಎತ್ತರ",
+    "ಉದ್ದ",
+    "ಹೊಸ"
+   ],
+   "answer": 0,
+   "explain": "",
+   "id": "4-43"
+  },
+  {
+   "subject": "Kannada",
+   "month": "Aug",
+   "chapter": "ಪದ ಅರ್ಥ",
+   "q": "\"ಮರ\" ಎಂದರೆ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ…",
+   "options": [
+    "Flower",
+    "Tree",
+    "Leaf",
+    "Fruit"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-44"
+  },
+  {
+   "subject": "Kannada",
+   "month": "Sep",
+   "chapter": "ಬಹುವಚನ",
+   "q": "\"ಹುಡುಗ\" ಪದದ ಬಹುವಚನ?",
+   "options": [
+    "ಹುಡುಗಿ",
+    "ಹುಡುಗರು",
+    "ಹುಡುಗನ",
+    "ಹುಡುಗಿಯರು"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-45"
+  },
+  {
+   "subject": "Kannada",
+   "month": "Oct",
+   "chapter": "ವಿರುದ್ಧ ಪದ",
+   "q": "\"ಬೆಳಕು\" ಪದದ ವಿರುದ್ಧ ಪದ?",
+   "options": [
+    "ಕತ್ತಲು",
+    "ಬೆಳಗ್ಗೆ",
+    "ಸೂರ್ಯ",
+    "ಬಿಸಿಲು"
+   ],
+   "answer": 0,
+   "explain": "",
+   "id": "4-46"
+  },
+  {
+   "subject": "Kannada",
+   "month": "Nov",
+   "chapter": "ಪದ ಅರ್ಥ",
+   "q": "\"ನೀರು\" ಎಂದರೆ…",
+   "options": [
+    "Fire",
+    "Water",
+    "Air",
+    "Earth"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-47"
+  },
+  {
+   "subject": "Hindi",
+   "month": "Jun",
+   "chapter": "वर्णमाला",
+   "q": "\"क\" किस प्रकार का वर्ण है?",
+   "options": [
+    "स्वर",
+    "व्यंजन",
+    "मात्रा",
+    "अंक"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-48"
+  },
+  {
+   "subject": "Hindi",
+   "month": "Jul",
+   "chapter": "विलोम शब्द",
+   "q": "\"दिन\" का विलोम शब्द?",
+   "options": [
+    "सुबह",
+    "रात",
+    "शाम",
+    "सूरज"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-49"
+  },
+  {
+   "subject": "Hindi",
+   "month": "Aug",
+   "chapter": "संज्ञा",
+   "q": "\"गाय\" कौन सा शब्द है?",
+   "options": [
+    "संज्ञा",
+    "क्रिया",
+    "विशेषण",
+    "सर्वनाम"
+   ],
+   "answer": 0,
+   "explain": "",
+   "id": "4-50"
+  },
+  {
+   "subject": "Hindi",
+   "month": "Sep",
+   "chapter": "वचन",
+   "q": "\"लड़का\" का बहुवचन?",
+   "options": [
+    "लड़की",
+    "लड़के",
+    "लड़कियाँ",
+    "लड़कों"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-51"
+  },
+  {
+   "subject": "Hindi",
+   "month": "Oct",
+   "chapter": "विलोम शब्द",
+   "q": "\"ठंडा\" का विलोम?",
+   "options": [
+    "गरम",
+    "मीठा",
+    "बड़ा",
+    "नया"
+   ],
+   "answer": 0,
+   "explain": "",
+   "id": "4-52"
+  },
+  {
+   "subject": "Hindi",
+   "month": "Nov",
+   "chapter": "गिनती",
+   "q": "\"सात\" का अंक क्या है?",
+   "options": [
+    "5",
+    "6",
+    "7",
+    "8"
+   ],
+   "answer": 2,
+   "explain": "",
+   "id": "4-53"
+  },
+  {
+   "subject": "General Knowledge",
+   "month": "Apr",
+   "chapter": "India",
+   "q": "What is the national animal of India?",
+   "options": [
+    "Lion",
+    "Tiger",
+    "Elephant",
+    "Peacock"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-54"
+  },
+  {
+   "subject": "General Knowledge",
+   "month": "Apr",
+   "chapter": "India",
+   "q": "The national bird of India is the…",
+   "options": [
+    "Parrot",
+    "Sparrow",
+    "Peacock",
+    "Eagle"
+   ],
+   "answer": 2,
+   "explain": "",
+   "id": "4-55"
+  },
+  {
+   "subject": "General Knowledge",
+   "month": "Jun",
+   "chapter": "Space",
+   "q": "Which is the closest star to Earth?",
+   "options": [
+    "Moon",
+    "Sun",
+    "Polaris",
+    "Sirius"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-56"
+  },
+  {
+   "subject": "General Knowledge",
+   "month": "Jul",
+   "chapter": "Karnataka",
+   "q": "What is the capital of Karnataka?",
+   "options": [
+    "Mysuru",
+    "Mangaluru",
+    "Bengaluru",
+    "Hubballi"
+   ],
+   "answer": 2,
+   "explain": "",
+   "id": "4-57"
+  },
+  {
+   "subject": "General Knowledge",
+   "month": "Aug",
+   "chapter": "World",
+   "q": "Which is the largest ocean?",
+   "options": [
+    "Atlantic",
+    "Indian",
+    "Pacific",
+    "Arctic"
+   ],
+   "answer": 2,
+   "explain": "",
+   "id": "4-58"
+  },
+  {
+   "subject": "General Knowledge",
+   "month": "Sep",
+   "chapter": "Animals",
+   "q": "Which is the largest land animal?",
+   "options": [
+    "Giraffe",
+    "Elephant",
+    "Rhino",
+    "Hippo"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-59"
+  },
+  {
+   "subject": "General Knowledge",
+   "month": "Oct",
+   "chapter": "Sports",
+   "q": "How many players in a cricket team on the field?",
+   "options": [
+    "9",
+    "10",
+    "11",
+    "12"
+   ],
+   "answer": 2,
+   "explain": "",
+   "id": "4-60"
+  },
+  {
+   "subject": "General Knowledge",
+   "month": "Nov",
+   "chapter": "Inventions",
+   "q": "Who invented the light bulb (commonly credited)?",
+   "options": [
+    "Newton",
+    "Edison",
+    "Einstein",
+    "Bell"
+   ],
+   "answer": 1,
+   "explain": "",
+   "id": "4-61"
+  }
+ ]
+}
