@@ -1,0 +1,21 @@
+{
+  "name": "@sureshgugal/minimal-roi-ui",
+  "version": "1.1.0",
+  "description": "Lean, token-driven, zero-dependency UI design system engineered for high-converting, executive-grade product experiences.",
+  "main": "minimal-roi-ui.css",
+  "style": "minimal-roi-ui.css",
+  "files": [
+    "minimal-roi-ui.css",
+    "tokens.css",
+    "components.css",
+    "index.html"
+  ],
+  "keywords": [
+    "design-system",
+    "css-tokens",
+    "ux-architecture",
+    "minimal-ui",
+    "wcag-aa"
+  ],
+  "license": "MIT"
+}

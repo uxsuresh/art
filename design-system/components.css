@@ -1,0 +1,71 @@
+@import './tokens.css';
+
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-2);
+  padding: 0.72rem 1.35rem;
+  border-radius: var(--ds-radius-pill);
+  font-family: var(--ds-font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: 1px solid var(--ds-ink);
+  background: var(--ds-ink);
+  color: #ffffff;
+  cursor: pointer;
+  transition: transform 0.2s var(--ds-ease), opacity 0.2s var(--ds-ease);
+}
+.ds-btn:hover { transform: translateY(-1px); opacity: 0.92; }
+.ds-btn--ghost {
+  background: transparent;
+  color: var(--ds-ink);
+  border-color: var(--ds-border);
+}
+.ds-btn--accent {
+  background: var(--ds-accent);
+  border-color: var(--ds-accent);
+  color: var(--ds-accent-ink);
+}
+
+.ds-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--ds-radius-pill);
+  background: rgba(26, 115, 232, 0.08);
+  color: var(--ds-accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.ds-card {
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-md);
+  padding: var(--ds-space-6);
+  box-shadow: var(--ds-shadow);
+}
+
+.ds-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.ds-metric__value {
+  font-family: var(--ds-font-serif);
+  font-size: 2.25rem;
+  line-height: 1.05;
+  color: var(--ds-ink);
+}
+.ds-metric__label {
+  font-size: 0.8rem;
+  color: var(--ds-muted);
+}
+
+.ds-slider {
+  width: 100%;
+  accent-color: var(--ds-accent);
+  cursor: pointer;
+}
