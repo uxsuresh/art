@@ -3,12 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <link rel="icon" href="src/images/favicon.ico">
-    <link rel="icon" type="image/svg+xml" href="src/images/icon.svg">
-    <link rel="apple-touch-icon" href="src/images/apple-touch-icon.png">
     <title>Gugal Grid – design editor</title>
-    <script type="module" crossorigin src="assets/index-Nf51t0nj.js"></script>
-    <link rel="stylesheet" crossorigin href="assets/index-2rOcNvxo.css">
+
+    <!-- Mobile full-screen: launching from an Android/iOS home-screen icon opens without
+         browser chrome (address bar, nav bar). The manifest's display mode drives this on
+         Android; iOS Safari ignores the manifest for this and instead needs its own
+         apple-mobile-web-app-* tags below. Neither can force fullscreen on a page merely
+         opened in a browser tab -- the Fullscreen API call in main.jsx covers that case,
+         best-effort, since it requires a user gesture. -->
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="theme-color" content="#2c2c2c" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Gugal Grid" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+    <script type="module" crossorigin src="./assets/index-BZUWvkBL.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Br9uJ71W.css">
   </head>
   <body>
     <div id="root"></div>
