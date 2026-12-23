@@ -21,10 +21,21 @@
     <link rel="icon" href="./assets/favicon-QsfQ356n.png">
     <link rel="icon" type="image/svg+xml" href="./assets/icon-yNE9r_qy.svg">
     <link rel="apple-touch-icon" href="./assets/favicon-QsfQ356n.png">
-    <script type="module" crossorigin src="./assets/index-CjtHGtdy.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-GD3s7fy_.css">
+    <script type="module" crossorigin src="./assets/index-CBIdVH_W.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BjIIdLFY.css">
   </head>
   <body>
+    <!-- Shown only on a narrow phone/tablet held in portrait, where styles.css rotates the
+         whole #root 90 degrees so the app's own landscape-shaped layout reads right once you
+         turn the device sideways. This sits outside #root specifically so it is NOT itself
+         rotated -- without it, a portrait visitor just sees sideways text with no explanation
+         of what happened or what to do about it. It disappears the instant the device is
+         actually turned (same media query the rotation itself uses), and never appears at all
+         on a device already in landscape, or above the 900px breakpoint. -->
+    <div class="rotate-hint" aria-hidden="true">
+      <span class="rotate-hint-icon">&#8635;</span>
+      Turn your device sideways for the best experience
+    </div>
     <div id="root"></div>
   </body>
 </html>
