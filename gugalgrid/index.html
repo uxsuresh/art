@@ -21,8 +21,17 @@
     <link rel="icon" href="./assets/favicon-QsfQ356n.png">
     <link rel="icon" type="image/svg+xml" href="./assets/icon-yNE9r_qy.svg">
     <link rel="apple-touch-icon" href="./assets/favicon-QsfQ356n.png">
-    <script type="module" crossorigin src="./assets/index-CBIdVH_W.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BjIIdLFY.css">
+
+    <!-- Powers "Web" frames (src/engine/webFrame.js): lets an element's Tailwind utility
+         classes render live with zero build step, by compiling CSS for whatever class names
+         are present in the DOM at runtime and re-scanning on every DOM change (so newly added
+         classes -- e.g. from the class editor in PropertiesPanel.jsx -- take effect
+         immediately). This is Tailwind's own "Play CDN", which Tailwind's docs call out as
+         meant for quick prototyping rather than production (larger payload, runtime compile
+         cost) -- the trade-off this app accepts in exchange for having no backend/build step. -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module" crossorigin src="./assets/index-BgCQL5n6.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-0MUuWnwa.css">
   </head>
   <body>
     <!-- Shown only on a narrow phone/tablet held in portrait, where styles.css rotates the
