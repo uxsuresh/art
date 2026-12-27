@@ -1,1 +1,36 @@
-
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Layout Connect</title>
+<meta name="description" content="300 ಮನೆಗಳ community app prototype">
+<meta name="theme-color" content="#ff6905">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Kannada:wdth,wght@75..125,400..800&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-show="resident">
+<header class="demo">
+  <strong class="demo-name">Layout Connect <span>Prototype</span></strong>
+  <div class="switch" role="group" aria-label="View">
+    <button type="button" data-show="resident" aria-pressed="true">ನಿವಾಸಿ</button>
+    <button type="button" data-show="manager" aria-pressed="false">ಮ್ಯಾನೇಜರ್ <b id="demo-count"></b></button>
+    <button type="button" data-show="owner" aria-pressed="false">Admin</button>
+  </div>
+  <button type="button" class="reset" id="reset" title="Demo ಮೊದಲಿಂದ ಶುರು" aria-label="Demo ಮೊದಲಿಂದ ಶುರು">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg>
+  </button>
+</header>
+<main class="stage">
+  <section class="slot" data-role="resident" aria-label="ನಿವಾಸಿ view"><h2>ನಿವಾಸಿ ನೋಡೋದು</h2><div class="phone" id="resident"></div></section>
+  <section class="slot" data-role="manager" aria-label="ಮ್ಯಾನೇಜರ್ view"><h2>ಮ್ಯಾನೇಜರ್ ನೋಡೋದು</h2><div class="phone" id="manager"></div></section>
+  <section class="slot" data-role="owner" aria-label="Super admin view"><h2>ನೀವು ನೋಡೋದು (super admin)</h2><div class="phone" id="owner"></div></section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
