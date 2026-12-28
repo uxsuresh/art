@@ -30,8 +30,8 @@
          meant for quick prototyping rather than production (larger payload, runtime compile
          cost) -- the trade-off this app accepts in exchange for having no backend/build step. -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script type="module" crossorigin src="./assets/index-Bs77syPa.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DZPAp4Go.css">
+    <script type="module" crossorigin src="./assets/index-CqytqKtW.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BDMPjQ9Y.css">
   </head>
   <body>
     <!-- Shown only on a narrow phone/tablet held in portrait, where styles.css rotates the
@@ -41,9 +41,16 @@
          of what happened or what to do about it. It disappears the instant the device is
          actually turned (same media query the rotation itself uses), and never appears at all
          on a device already in landscape, or above the 900px breakpoint. -->
-    <div class="rotate-hint" aria-hidden="true">
+    <div class="rotate-hint" id="rotate-hint">
       <span class="rotate-hint-icon">&#8635;</span>
-      Turn your device sideways for the best experience
+      <span>Turn your device sideways for the best experience</span>
+      <!-- The layout below already simulates landscape via a CSS rotation whether or not you
+           turn the device, so this is a suggestion, not something blocking you -- a close
+           button lets you drop it instead of it sitting there for the rest of the session.
+           Session-only (plain style toggle, no storage): it's quick to reason about, costs
+           nothing extra to load, and reappears next visit in case the person forgot it existed. -->
+      <button type="button" class="rotate-hint-close" aria-label="Dismiss"
+        onclick="document.getElementById('rotate-hint').style.display='none'">&times;</button>
     </div>
     <div id="root"></div>
   </body>
