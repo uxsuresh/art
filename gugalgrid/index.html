@@ -30,28 +30,10 @@
          meant for quick prototyping rather than production (larger payload, runtime compile
          cost) -- the trade-off this app accepts in exchange for having no backend/build step. -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script type="module" crossorigin src="./assets/index-Bn7LaBIk.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CNX7lUht.css">
+    <script type="module" crossorigin src="./assets/index-DFTEYsBw.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BygN4c0a.css">
   </head>
   <body>
-    <!-- Shown only on a narrow phone/tablet held in portrait, where styles.css rotates the
-         whole #root 90 degrees so the app's own landscape-shaped layout reads right once you
-         turn the device sideways. This sits outside #root specifically so it is NOT itself
-         rotated -- without it, a portrait visitor just sees sideways text with no explanation
-         of what happened or what to do about it. It disappears the instant the device is
-         actually turned (same media query the rotation itself uses), and never appears at all
-         on a device already in landscape, or above the 900px breakpoint. -->
-    <div class="rotate-hint" id="rotate-hint">
-      <span class="rotate-hint-icon">&#8635;</span>
-      <span>Turn your device sideways for the best experience</span>
-      <!-- The layout below already simulates landscape via a CSS rotation whether or not you
-           turn the device, so this is a suggestion, not something blocking you -- a close
-           button lets you drop it instead of it sitting there for the rest of the session.
-           Session-only (plain style toggle, no storage): it's quick to reason about, costs
-           nothing extra to load, and reappears next visit in case the person forgot it existed. -->
-      <button type="button" class="rotate-hint-close" aria-label="Dismiss"
-        onclick="document.getElementById('rotate-hint').style.display='none'">&times;</button>
-    </div>
     <div id="root"></div>
   </body>
 </html>
