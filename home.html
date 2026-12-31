@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>South-facing 30x40 house: 3D climate model</title>
+<meta name="claude:search" content="Interactive 3D model of a two-storey 30 by 40 foot south-facing Indian house. Rotate it, switch floors, seasons and time of day, and see sun shading, estimated natural ventilation, Vaastu placement, rainwater harvesting and solar.">
+<style>
+:root{--bg:#eef1ea;--card:#fffffff2;--ink:#1d2a22;--mute:#5c6b60;--line:#d5ddd2;--acc:#a8502a;--ok:#2d7a46;--mid:#a97708;--bad:#b3362c}
+@media (prefers-color-scheme:dark){:root{--bg:#141a17;--card:#1d2521f2;--ink:#e6eee8;--mute:#9fb0a4;--line:#34423a;--acc:#e08a5f;--ok:#6cc487;--mid:#e0b04a;--bad:#ee8178}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.45 system-ui,sans-serif}
+body{display:flex}
+#view{flex:1;position:relative;min-width:0}
+canvas{display:block;touch-action:none}
+#side{width:390px;overflow:auto;background:var(--card);border-left:1px solid var(--line);padding:14px}
+h1{font-size:16px;margin:0 0 2px}h2{font-size:13px;margin:14px 0 6px}
+p{margin:4px 0}.m{color:var(--mute);font-size:12px}
+.row{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0}
+button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:4px 9px;cursor:pointer}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+label{display:inline-flex;gap:4px;align-items:center;margin-right:8px}
+input[type=range]{width:100%}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{border-bottom:1px solid var(--line);padding:3px 4px;text-align:left;vertical-align:top}
+.ok{color:var(--ok)}.mid{color:var(--mid)}.bad{color:var(--bad)}
+#hud{position:absolute;left:10px;top:10px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;pointer-events:none;max-width:70%}
+.bar{display:flex;align-items:flex-end;gap:3px;height:80px}.bar div{flex:1;background:#3f86b5;border-radius:2px 2px 0 0}
+.lab{display:flex;gap:3px}.lab span{flex:1;text-align:center;font-size:10px;color:var(--mute)}
+@media(max-width:800px){body{flex-direction:column}#view{flex:none;height:55vh}#side{width:100%;flex:1;border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div id="view"><div id="hud">Loading 3D…</div></div>
+<div id="side">
+<h1>South-facing 30′ × 40′ house</h1>
+<p class="m">Built from your two floor plans. Drag to rotate, scroll or pinch to zoom. Climate assumed: Bengaluru (12.97° N).</p>
+<h2>View</h2><div class="row" id="vView"></div>
+<div id="layers"></div>
+<h2>Design option</h2>
+<div class="row" id="vSet"></div>
+<p class="m" id="setNote"></p>
+<h2>Season and time</h2>
+<div class="row" id="vSeason"></div>
+<input type="range" id="time" min="6" max="23" step="0.25" value="15" aria-label="Time of day">
+<p id="sunInfo" class="m"></p>
+<h2>Details</h2>
+<div class="row" id="vTab"></div>
+<div id="tab"></div>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const LAT=12.97, FH=10.5, PL=1.0, FT2=0.092903;
+const S={set:true,season:0,time:15,view:'all',tab:'air',lab:true,wind:true,vaa:false,water:true,furn:true,sunpath:true,use:'vaastu'};
+const SEASONS=[
+ {n:'Summer',d:'15 April',day:105,from:110,v:2.2,T:'22–34 °C',rh:'dry-warm',tip:'Hottest season. Open windows and shaft vents from evening to early morning to flush heat. Close west-side openings and curtains 12–4 pm.'},
+ {n:'Monsoon',d:'15 July',day:196,from:255,v:3.0,T:'20–28 °C',rh:'humid',tip:'Strong west-south-west wind. Keep high ventilators open; louvres and chajjas keep rain out. Ceiling fans help with humidity.'},
+ {n:'Post-monsoon',d:'15 October',day:288,from:60,v:1.8,T:'20–29 °C',rh:'humid, wet',tip:'Wind swings to the north-east. The north and east gap openings become the inlets.'},
+ {n:'Winter',d:'21 December',day:355,from:90,v:2.2,T:'16–27 °C',rh:'mild',tip:'Cool nights. Let low south sun in by day, keep only the high ventilators open at night.'}];
+
+/* ---------- renderer ---------- */
+const view=document.getElementById('view'), hud=document.getElementById('hud');
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){hud.textContent='This browser could not start 3D graphics (WebGL). The tables on the side still work.';}
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(42,1,1,2000);
+camera.position.set(52,52,68);
+let controls;
+if(renderer){
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ view.appendChild(renderer.domElement);
+ controls=new OrbitControls(camera,renderer.domElement);
+ controls.target.set(0,9,0);controls.maxPolarAngle=1.52;controls.enableDamping=true;
+}
+
+/* ---------- textures (drawn in code) ---------- */
+function tex(fn,rx=1,ry=1){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');fn(g);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;}
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+function speck(g,base,n,cols){g.fillStyle=base;g.fillRect(0,0,256,256);for(let i=0;i<n;i++){g.fillStyle=cols[i%cols.length];g.fillRect(rnd()*256,rnd()*256,1+rnd()*2,1+rnd()*2);}}
+const brick=g=>{g.fillStyle='#d9cbb8';g.fillRect(0,0,256,256);for(let r=0;r<8;r++)for(let c=-1;c<5;c++){g.fillStyle=`hsl(${14+rnd()*8},${48+rnd()*12}%,${39+rnd()*10}%)`;g.fillRect(c*64+(r%2)*32+2,r*32+2,60,28);}};
+const tile=(base,grout,n)=>g=>{speck(g,base,1500,['#ffffff22','#00000018']);g.strokeStyle=grout;g.lineWidth=3;for(let i=0;i<=n;i++){const p=i*256/n;g.beginPath();g.moveTo(p,0);g.lineTo(p,256);g.moveTo(0,p);g.lineTo(256,p);g.stroke();}};
+const wood=g=>{g.fillStyle='#8a5a32';g.fillRect(0,0,256,256);for(let i=0;i<90;i++){g.strokeStyle=rnd()>.5?'#6e4424aa':'#a3704466';g.lineWidth=1+rnd()*3;const x=rnd()*256;g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+9,80,x-9,170,x,256);g.stroke();}};
+const pv=g=>{g.fillStyle='#13294a';g.fillRect(0,0,256,256);g.strokeStyle='#8fa6c4';g.lineWidth=2;for(let i=0;i<=256;i+=42){g.beginPath();g.moveTo(i,0);g.lineTo(i,256);g.moveTo(0,i);g.lineTo(256,i);g.stroke();}};
+const M=(o)=>new THREE.MeshStandardMaterial(Object.assign({roughness:.85},o));
+const mat={
+ plaster:M({map:tex(g=>speck(g,'#efe6d4',5000,['#00000010','#ffffff30']),.25,.25)}),
+ inner:M({map:tex(g=>speck(g,'#f6f1e6',2500,['#0000000c','#ffffff30']),.25,.25)}),
+ brick:M({map:tex(brick,.25,.25)}),
+ floor:M({map:tex(tile('#d8d0c0','#b3aa99',4),.125,.125),roughness:.4}),
+ terra:M({map:tex(tile('#b8623c','#7e3f27',4),.2,.2)}),
+ cool:M({map:tex(tile('#f4f3ee','#cbc9c0',4),.25,.25),roughness:.35}),
+ granite:M({map:tex(g=>speck(g,'#4a4744',7000,['#999','#222','#b7a58c'])),roughness:.3}),
+ wood:M({map:tex(wood,.4,.4)}),
+ conc:M({map:tex(g=>speck(g,'#b9b6ae',6000,['#00000020','#ffffff20']),.2,.2)}),
+ paver:M({map:tex(tile('#a9a196','#6f6a60',5),.2,.2)}),
+ grass:M({map:tex(g=>speck(g,'#6f8f4e',9000,['#4f6f34','#8aab62','#5d7d40']),.15,.15)}),
+ road:M({map:tex(g=>speck(g,'#4b4c4e',8000,['#333','#666']),.15,.15)}),
+ pv:M({map:tex(pv,.3,.3),roughness:.25,metalness:.3}),
+ metal:M({color:0x4b5258,metalness:.6,roughness:.4}),
+ glass:M({color:0x9fd4e6,transparent:true,opacity:.35,roughness:.05}),
+ water:M({color:0x2f8fd0,transparent:true,opacity:.75,emissive:0x0b2f55}),
+ fabric:M({color:0x3f6f68}),bed:M({color:0xc7764e}),white:M({color:0xf7f7f2}),black:M({color:0x202225}),
+ leaf:M({color:0x3f7a3a}),brass:M({color:0xc59a3a,metalness:.7,roughness:.3}),
+ lamp:M({color:0xfff4d6,emissive:0xffd27a,emissiveIntensity:0})};
+
+/* ---------- geometry helpers: feet; X east 0..30, Y north 0..40 ---------- */
+const W=(X,Y,h=0)=>new THREE.Vector3(X-15,h,20-Y);
+const tx=X=>S.set?X*(27.7/30):X;
+const ty=Y=>S.set?(Y<=2.9?Y:2.9+(Y-2.9)*(34.8/37.1)):Y;
+const G={gf:p=>[(p[0]-48.6)/15.877,(718.2-p[1])/15.877],ff:p=>[(p[0]-40.4)/15.613,(737.4-p[1])/15.615]};
+function rect(f,a){const p=G[f]([a[0],a[1]]),q=G[f]([a[2],a[3]]);return [tx(p[0]),ty(q[1]),tx(q[0]),ty(p[1])];}
+let root, groups;
+function box(g,x0,y0,x1,y1,h0,h1,m,cast=true){
+ if(x1-x0<.01||y1-y0<.01||h1-h0<.01)return;
+ const geo=new THREE.BoxGeometry(x1-x0,h1-h0,y1-y0);
+ // world-scaled UVs so textures keep their size
+ const uv=geo.attributes.uv, d=[[y1-y0,h1-h0],[y1-y0,h1-h0],[x1-x0,y1-y0],[x1-x0,y1-y0],[x1-x0,h1-h0],[x1-x0,h1-h0]];
+ for(let i=0;i<uv.count;i++){const k=d[Math.floor(i/4)];uv.setXY(i,uv.getX(i)*k[0],uv.getY(i)*k[1]);}
+ const o=new THREE.Mesh(geo,m);o.position.copy(W((x0+x1)/2,(y0+y1)/2,(h0+h1)/2));o.castShadow=cast&&m!==mat.glass;o.receiveShadow=true;g.add(o);return o;}
+/* wall with openings: [from,to,sill,head,type] along the long axis, in plan points */
+function wall(g,f,a,h0,h,m,ops=[]){
+ const [x0,y0,x1,y1]=rect(f,a);const horiz=(a[2]-a[0])>=(a[3]-a[1]);
+ const span=ops.map(o=>{const u=horiz?tx(G[f]([o[0],0])[0]):ty(G[f]([0,o[0]])[1]),v=horiz?tx(G[f]([o[1],0])[0]):ty(G[f]([0,o[1]])[1]);return [Math.min(u,v),Math.max(u,v),o[2],o[3],o[4]];}).sort((p,q)=>p[0]-q[0]);
+ const seg=(u,v,b,t,mm)=>horiz?box(g,u,y0,v,y1,b,t,mm):box(g,x0,u,x1,v,b,t,mm);
+ let cur=horiz?x0:y0;const end=horiz?x1:y1;
+ for(const [u,v,sill,head,type] of span){
+  seg(cur,u,h0,h0+h,m);seg(u,v,h0,h0+sill,m);seg(u,v,h0+head,h0+h,m);cur=v;
+  const th=horiz?y1-y0:x1-x0,mid=horiz?(y0+y1)/2:(x0+x1)/2;
+  const part=(u0,u1,b,t,d,mm)=>horiz?box(g,u0,mid-d/2,u1,mid+d/2,h0+b,h0+t,mm):box(g,mid-d/2,u0,mid+d/2,u1,h0+b,h0+t,mm);
+  if(type==='win'||type==='vent'){part(u,v,sill,sill+.18,th+.15,mat.wood);part(u,v,head-.18,head,th+.1,mat.wood);part(u,u+.15,sill,head,th*.5,mat.wood);part(v-.15,v,sill,head,th*.5,mat.wood);part((u+v)/2-.06,(u+v)/2+.06,sill,head,.15,mat.wood);part(u,v,sill+.18,head-.18,.06,mat.glass);}
+  if(type==='door'){part(u,u+.15,0,head,th,mat.wood);part(v-.15,v,0,head,th,mat.wood);part(u,v,head-.15,head,th,mat.wood);}
+  if(type==='jaali'){for(let p=u;p<v;p+=.7)part(p,p+.22,sill,head,th*.6,mat.terra);for(let q=sill;q<head;q+=.7)part(u,v,q,q+.18,th*.6,mat.terra);}
+ }
+ seg(cur,end,h0,h0+h,m);}
+/* 600 mm sun-shade over a window on a south ('S') or east ('E') face */
+function chajja(g,f,a,o,h0,side){
+ if(side==='S'){const [x0,y0]=rect(f,a);const u=tx(G[f]([o[0],0])[0]),v=tx(G[f]([o[1],0])[0]);box(g,u-.5,y0-2,v+.5,y0,h0+o[3]+.15,h0+o[3]+.45,mat.conc);}
+ else{const r=rect(f,a);const u=ty(G[f]([0,o[0]])[1]),v=ty(G[f]([0,o[1]])[1]);box(g,r[2],Math.min(u,v)-.4,r[2]+1.4,Math.max(u,v)+.4,h0+o[3]+.15,h0+o[3]+.4,mat.conc);}}
+function slab(g,x0,y0,x1,y1,holes,h0,t,top,side){
+ const sh=new THREE.Shape([[x0-15,y0-20],[x1-15,y0-20],[x1-15,y1-20],[x0-15,y1-20]].map(p=>new THREE.Vector2(...p)));
+ for(const [a,b,c,d] of holes)sh.holes.push(new THREE.Path([[a-15,b-20],[a-15,d-20],[c-15,d-20],[c-15,b-20]].map(p=>new THREE.Vector2(...p))));
+ const geo=new THREE.ExtrudeGeometry(sh,{depth:t,bevelEnabled:false});geo.rotateX(-Math.PI/2);
+ const o=new THREE.Mesh(geo,[top,side||mat.plaster]);o.position.y=h0;o.castShadow=o.receiveShadow=true;g.add(o);return o;}
+function label(g,text,sub,X,Y,h,col){
+ const c=document.createElement('canvas');c.width=512;c.height=160;const k=c.getContext('2d');
+ k.fillStyle=col||'rgba(20,32,26,.82)';k.beginPath();k.roundRect(6,6,500,148,24);k.fill();k.fillStyle='#fff';k.textAlign='center';k.font='bold 50px system-ui';k.fillText(text,256,70,480);k.font='38px system-ui';k.fillText(sub,256,125,480);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.scale.set(6,1.9,1);s.position.copy(W(X,Y,h));s.renderOrder=9;g.add(s);return s;}
+
+/* ---------- rooms ---------- */
+// id, floor, plan box, as-drawn name, suggested name, lux
+const ROOMS=[
+ ['g_bed','gf',[343.7,95,513,317.2],'Master room','Study + Puja',150],
+ ['g_toi','gf',[257.6,95,337.1,206.1],'Toilet','Toilet',100],
+ ['g_sto','gf',[60.5,95,181,174.3],'Store','Store',100],
+ ['g_kit','gf',[60.5,180.9,251,327.8],'Kitchen','Kitchen',300],
+ ['g_man','gf',[60.5,334.4,188.9,445.6],'Mandir / store','Store 2 (was mandir)',150],
+ ['g_liv','gf',[257.6,323.8,513,534.2],'Living area','Living area',150],
+ ['g_off','gf',[257.6,540.8,513,667.9],'Office','Office',300],
+ ['g_par','gf',[60.5,452.2,251,706],'Parking','Parking + stair',50],
+ ['f_bed','ff',[330.5,124.4,497.1,343],'Master room (NE)','Children / study + puja',150],
+ ['f_toi','ff',[245.9,124.4,324,233.7],'Toilet (N)','Toilet (N)',100],
+ ['f_toi2','ff',[52,124.4,170.4,202.5],'Toilet (NW)','Toilet (NW)',100],
+ ['f_bed2','ff',[52,209,239.4,384.7],'Master room (NW)','Main bedroom (NW)',100],
+ ['f_man','ff',[52,391.3,178.2,469.3],'Mandir / store','Store (was mandir)',150],
+ ['f_liv','ff',[245.9,349.5,497.1,556.5],'Living area','Living area',150],
+ ['f_kit','ff',[245.9,563,497.1,687.9],'Kitchen','Kitchen (SE)',300],
+ ['f_bal','ff',[106.7,530.5,239.4,725.7],'Balcony','Balcony',50]];
+function dims(r){const [a,b,c,d]=rect(r[1],r[2]);const w=c-a,l=d-b;return {a,b,c,d,w,l,area:w*l*FT2,cx:(a+c)/2,cy:(b+d)/2,lab:ftin(w)+' × '+ftin(l)};}
+const ftin=v=>{let i=Math.round(v*12);return Math.floor(i/12)+'′'+(i%12)+'″';};
+const R=id=>ROOMS.find(r=>r[0]===id);
+const name=r=>S.use==='vaastu'?r[4]:r[3];
+
+/* openings used by both the drawing and the air calculation.
+   kind: S street front, N/E setback gap, T shaft, D to stair/porch or inner door; area = openable m² */
+function openings(id){
+ const s=S.set, o=(k,a,h,hi)=>({k,a,h:h,hi:hi||0});
+ const n={g_bed:[...(s?[o('N',1.1,'north window'),o('E',1.1,'east window')]:[]),o('door',.9,'door to living')],
+ g_toi:[o('T',.35,'shaft ventilator'),...(s?[o('N',.3,'north ventilator')]:[]),o('door',.3,'door undercut and louvre')],
+ g_sto:[...(s?[o('N',.45,'north ventilator')]:[]),o('door',.9,'door to kitchen')],
+ g_kit:[o('T',.9,'window into shaft'),o('door',1.6,'open passage'),o('door2',.9,'store door')],
+ g_man:[o('D',.45,'jaali to stair'),o('door',.7,'door')],
+ g_liv:[...(s?[o('E',1.9,'two wide east windows')]:[]),o('D',2.4,'open side to stair porch'),o('door',.9,'room door')],
+ g_off:[o('S',1.5,'two south windows'),...(s?[o('E',.8,'east window')]:[]),o('D',1.6,'door to porch')],
+ g_par:[o('S',6,'open gate'),o('D',4,'stair well')],
+ f_bed:[...(s?[o('N',1.1,'north window'),o('E',1.1,'east window')]:[]),o('door',.9,'door to living')],
+ f_toi:[o('T',.35,'shaft ventilator'),...(s?[o('N',.3,'north ventilator')]:[]),o('door',.3,'door louvre')],
+ f_toi2:[o('T',.35,'shaft ventilator'),...(s?[o('N',.3,'north ventilator')]:[]),o('door',.3,'door louvre')],
+ f_bed2:[o('T',.9,'window into shaft'),o('door',1.0,'door and high vent to passage')],
+ f_man:[o('D',.45,'jaali to stair'),o('door',.7,'door')],
+ f_liv:[...(s?[o('E',1.9,'two wide east windows')]:[]),o('D',2.4,'open side to balcony'),o('door',.9,'room doors')],
+ f_kit:[o('S',1.6,'two south windows'),...(s?[o('E',.9,'east window')]:[]),o('door',1.6,'door to living')],
+ f_bal:[o('S',8,'open front'),o('D',4,'stair well')]};
+ return n[id];}
+
+/* Screening estimate (not CFD). Wind: Q=0.6·Aeff·v·√ΔCp. Stack: Q=0.6·A·√(2gh·ΔT/T), ΔT 2 K. */
+const BEAR={N:0,E:90,S:180};
+function exposure(o,season){ // [pressure coefficient, share of open-field wind reaching the opening]
+ if(o.k in BEAR){const c=Math.cos((season.from-BEAR[o.k])*Math.PI/180);return [c>0?.6*c+.05:-.3*(1+.3*c), o.k==='S'?.5:.2];}
+ if(o.k==='T')return [-.4,.25];          // shaft mouth at roof suction
+ if(o.k==='D')return [.15*Math.cos((season.from-200)*Math.PI/180)-.05,.3];
+ return [-.1,.2];}                       // inner door
+function air(r,season=SEASONS[S.season]){
+ const d=dims(r),ops=openings(r[0]).map(o=>{const [cp,sh]=exposure(o,season);return {...o,cp,sh};});
+ const srt=[...ops].sort((p,q)=>q.cp-p.cp);const inn=srt[0],out=srt[srt.length-1];
+ const ain=inn.a,aout=ops.filter(o=>o!==inn).reduce((s,o)=>s+o.a,0)||0;
+ const ext=ops.filter(o=>!o.k.startsWith('door'));
+ let q;
+ const v=season.v*Math.min(inn.sh,out.sh);
+ if(ops.length<2||!ext.length) q=.05*ain*season.v*.25;               // one-sided / no outdoor air
+ else{const ae=1/Math.sqrt(1/ain**2+1/aout**2);q=.6*ae*v*Math.sqrt(Math.max(.05,inn.cp-out.cp));
+  if(inn.k.startsWith('door')||out.k.startsWith('door'))q*=.35;          // air borrowed from another room
+  if(!ext.some(o=>o.k!=='D'))q=.05*ain*season.v*.3;}                     // inner room: one-sided, via stair only
+ let st=0;const t=ops.find(o=>o.k==='T'||o.k==='D');
+ if(t&&ops.length>1&&ext.some(o=>o.k!=='D')){const h=r[1]==='gf'?5:2;st=.6*Math.min(t.a,aout||t.a)*.7*Math.sqrt(2*9.81*h*2/300)*.6;}
+ const Q=Math.sqrt(q*q+st*st),vol=d.area*3.0,ach=Q*3600/vol;
+ const openOut=ext.filter(o=>o.k!=='D').reduce((s,o)=>s+o.a,0);
+ return {ach,inn,out,ratio:openOut/d.area,direct:openOut>0,d};}
+
+/* ---------- build ---------- */
+let lamps=[],flows=[],arrows=[];
+function build(){
+ if(!renderer)return;
+ if(root){root.traverse(o=>{o.geometry&&o.geometry.dispose();if(o.isSprite){o.material.map.dispose();o.material.dispose();}});scene.remove(root);}
+ root=new THREE.Group();scene.add(root);lamps=[];
+ groups={};for(const k of ['site','gf','ff','roof','labg','labf','vaa','water','furng','furnf','lamg','lamf','flowg','flowf','sun'])root.add(groups[k]=new THREE.Group());
+ const site=groups.site,g=groups.gf,f=groups.ff,rf=groups.roof;
+ /* site: road on the south */
+ box(site,-12,-16,42,54,-1.2,-.12,mat.grass,false);
+ box(site,-12,-15,42,-4,-.12,0,mat.road,false);
+ box(site,0,0,30,40,-.12,.1,mat.paver,false);
+ for(const X of [-6,36])for(const Y of [3,18,33]){box(site,X-.3,Y-.3,X+.3,Y+.3,0,6,mat.wood);const c=new THREE.Mesh(new THREE.IcosahedronGeometry(3,1),mat.leaf);c.position.copy(W(X,Y,8));c.castShadow=true;site.add(c);}
+ label(site,'NORTH','rear',15,46,2);label(site,'SOUTH','road and gate',15,-10,2);label(site,'EAST','',40,20,2);label(site,'WEST','',-10,20,2);
+ /* ---- ground floor ---- */
+ const H=FH-.5, y1=PL, y2=PL+FH;
+ const fw=rect('gf',[257.6,674.5,513,681])[1];
+ slab(g,0,fw,tx(30),ty(40),[],0,y1,mat.floor,mat.brick);
+ box(g,0,0,tx(16),fw,0,.3,mat.paver);box(g,tx(0),fw,tx(12.75),ty(17),y1,y1+.04,mat.paver,false);
+ const sN=S.set;
+ wall(g,'gf',[48.6,83,60.5,674.5],y1,H,mat.brick);                                  // west, on boundary
+ wall(g,'gf',[48.6,83,524.9,95],y1,H,mat.brick,sN?[[95,145,5.5,7.5,'vent'],[282,315,6.5,8,'vent'],[390,465,3,7,'win']]:[]);
+ const eg=sN?[[140,215,3,7,'win'],[345,410,3,7,'win'],[445,510,3,7,'win'],[575,635,3,7,'win']]:[];
+ wall(g,'gf',[513,83,524.9,674.5],y1,H,mat.plaster,eg);eg.forEach(o=>chajja(g,'gf',[513,83,524.9,674.5],o,y1,'E'));
+ const I=mat.inner;
+ wall(g,'gf',[60.5,174.3,257.6,180.9],y1,H,I,[[93,131,0,7,'door'],[200,240,3,7,'win']]);
+ wall(g,'gf',[181,95,187.6,174.3],y1,H,I);
+ wall(g,'gf',[251,95,257.6,334.4],y1,H,I,[[115,150,6,8,'vent']]);
+ wall(g,'gf',[337.1,95,343.7,212.7],y1,H,I);
+ wall(g,'gf',[257.6,206.1,293.4,212.7],y1,H,I);
+ wall(g,'gf',[257.6,317.2,293.6,323.8],y1,H,I);
+ wall(g,'gf',[293.6,317.2,513,323.8],y1,H,I,[[294,341,0,7,'door']]);
+ wall(g,'gf',[188.9,334.4,195.5,445.6],y1,H,I,[[372,425,0,7,'door'],[428,444,3,8,'jaali']]);
+ wall(g,'gf',[60.5,327.8,195.5,334.4],y1,H,I);
+ wall(g,'gf',[60.5,445.6,257.6,452.2],y1,H,I,[[120,180,6,8.5,'jaali']]);
+ wall(g,'gf',[251,534.2,513,540.8],y1,H,I);
+ wall(g,'gf',[251,540.8,257.6,674.5],y1,H,I,[[620,667,0,7,'door']]);
+ const sw=[[300,370,3,7,'win'],[410,482,3,7,'win']];
+ wall(g,'gf',[251,667.9,524.9,674.5],y1,H,mat.plaster,sw);sw.forEach(o=>chajja(g,'gf',[251,667.9,524.9,674.5],o,y1,'S'));
+ /* compound wall and gate */
+ box(g,0,0,.75,fw,0,5,mat.brick);box(g,tx(30)-.75,0,tx(30),fw,0,5,mat.brick);box(g,tx(12.75),0,tx(30),.6,0,4,mat.brick);
+ if(S.set)box(g,29.5,0,30,40,0,5,mat.brick),box(g,0,39.5,30,40,0,5,mat.brick);
+ for(let X=.9;X<12.6;X+=.55)box(g,tx(X),.15,tx(X)+.14,.35,.2,5,mat.metal);
+ /* stairs: 11 risers north, landing, 5 risers east; repeated for the upper floor */
+ function stairs(gr,fl,base){const rise=FH/18;let k=0;
+  for(let i=0;i<11;i++){const a=653.4-i*13.2;const r=rect(fl,[fl==='gf'?60.5:52,a-13.2,fl==='gf'?116:106.7,a]);k++;box(gr,r[0],r[1],r[2],r[3],base+k*rise-.55,base+k*rise,mat.granite);}
+  const L=rect(fl,[fl==='gf'?60.5:52,fl==='gf'?452.2:475.9,fl==='gf'?116:106.7,fl==='gf'?508.2:530.5]);k++;box(gr,L[0],L[1],L[2],L[3],base+k*rise-.55,base+k*rise,mat.granite);
+  for(let i=0;i<6;i++){const a=(fl==='gf'?116:106.7)+i*13.1;const r=rect(fl,[a,fl==='gf'?452.2:475.9,a+13.1,fl==='gf'?508:530.5]);k++;box(gr,r[0],r[1],r[2],r[3],base+k*rise-.55,base+k*rise,mat.granite);}}
+ stairs(g,'gf',y1);stairs(f,'ff',y2);
+ /* ---- first floor ---- */
+ const shaft=rect('ff',[177,124.4,239.4,202.5]), stairHole=rect('ff',[52,475.9,185,690]);
+ slab(f,0,0,tx(30),ty(40),[shaft,stairHole],y1+H,.5,mat.floor);
+ wall(f,'ff',[40.4,112.8,52,694.5],y2,H,mat.brick);
+ wall(f,'ff',[40.4,112.8,508.8,124.4],y2,H,mat.brick,sN?[[80,135,6,8,'vent'],[268,300,6.5,8,'vent'],[372,450,3,7,'win']]:[]);
+ const ef=sN?[[170,245,3,7,'win'],[378,443,3,7,'win'],[465,530,3,7,'win'],[595,660,3,7,'win']]:[];
+ wall(f,'ff',[497.1,112.8,508.8,694.5],y2,H,mat.plaster,ef);ef.forEach(o=>chajja(f,'ff',[497.1,112.8,508.8,694.5],o,y2,'E'));
+ wall(f,'ff',[52,202.5,245.9,209],y2,H,I,[[84,121,0,7,'door'],[185,232,3,7,'win']]);
+ wall(f,'ff',[170.4,124.4,177,202.5],y2,H,I,[[145,180,6,8,'vent']]);
+ wall(f,'ff',[239.4,124.4,245.9,391.3],y2,H,I,[[145,180,6,8,'vent']]);
+ wall(f,'ff',[324,124.4,330.5,233.7],y2,H,I);
+ wall(f,'ff',[245.9,233.7,281.1,240.2],y2,H,I);
+ wall(f,'ff',[245.9,343,281.4,349.5],y2,H,I);
+ wall(f,'ff',[281.4,343,497.1,349.5],y2,H,I,[[282,328,0,7,'door']]);
+ wall(f,'ff',[52,384.7,184.8,391.3],y2,H,I);
+ wall(f,'ff',[178.2,391.3,184.8,469.3],y2,H,I,[[400,450,0,7,'door']]);
+ wall(f,'ff',[52,469.3,245.9,475.9],y2,H,I,[[112,170,6,8.5,'jaali']]);
+ wall(f,'ff',[239.4,556.5,497.1,563],y2,H,I,[[340.4,402.8,0,7,'door']]);
+ wall(f,'ff',[239.4,556.5,245.9,694.5],y2,H,I);
+ const sk=[[270,340,3.5,7,'win'],[390,465,3.5,7,'win']];
+ wall(f,'ff',[239.4,687.9,508.8,694.5],y2,H,mat.plaster,sk);sk.forEach(o=>chajja(f,'ff',[239.4,687.9,508.8,694.5],o,y2,'S'));
+ const py=ty(G.ff([0,694.5])[1]);
+ box(f,0,0,tx(30),.5,y2,y2+3.2,mat.brick);box(f,0,.5,.5,py,y2,y2+3.2,mat.brick);box(f,tx(30)-.5,.5,tx(30),py,y2,y2+3.2,mat.plaster);
+ box(f,1,.7,tx(12),1.5,y2,y2+.9,mat.terra);for(let X=1.6;X<tx(12);X+=1.3){const b=new THREE.Mesh(new THREE.IcosahedronGeometry(.55,0),mat.leaf);b.position.copy(W(X,1.1,y2+1.3));f.add(b);}
+ /* ---- roof: cool tiles, parapet, stair room as solar chimney, PV, tank ---- */
+ const y3=y2+H, rs=py-.3;
+ slab(rf,0,rs,tx(30),ty(40),[shaft,stairHole],y3,.6,mat.cool);
+ const r3=y3+.6;
+ [[0,rs,tx(30),rs+.45],[0,ty(40)-.45,tx(30),ty(40)],[0,rs,.45,ty(40)],[tx(30)-.45,rs,tx(30),ty(40)]].forEach(a=>box(rf,...a,r3,r3+3,mat.brick));
+ const [ax,ay,bx,by]=stairHole;
+ [[ax,ay,ax+.45,by],[bx-.45,ay,bx,by]].forEach(a=>box(rf,...a,r3,r3+8,mat.plaster));
+ box(rf,ax,ay,bx,ay+.45,r3,r3+8,mat.plaster);
+ box(rf,ax,by-.45,bx,by,r3,r3+4.5,mat.plaster);
+ for(let h=r3+5;h<r3+7.8;h+=.6)box(rf,ax,by-.5,bx,by,h,h+.2,mat.wood);       // louvres
+ box(rf,ax-.3,ay-.3,bx+.3,by+.3,r3+8,r3+8.5,mat.cool);
+ const tank=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,4,24),mat.black);tank.position.copy(W((ax+bx)/2,(ay+by)/2,r3+10.5));tank.castShadow=true;rf.add(tank);
+ /* shaft cowl */
+ const [hx,hy,ix,iy]=shaft;
+ [[hx,hy,hx+.35,iy],[ix-.35,hy,ix,iy],[hx,hy,ix,hy+.35],[hx,iy-.35,ix,iy]].forEach(a=>box(rf,...a,r3,r3+3.4,mat.terra));
+ box(rf,hx-.5,hy-.5,ix+.5,iy+.5,r3+4.4,r3+4.7,mat.metal);
+ for(const [X,Y] of [[hx,hy],[ix,hy],[hx,iy],[ix,iy]])box(rf,X-.1,Y-.1,X+.1,Y+.1,r3+3.4,r3+4.4,mat.metal);
+ /* solar pergola, tilted about 13 degrees to the south */
+ const px0=tx(12),px1=tx(29),n=4;
+ for(let j=0;j<2;j++){const yy=ty(12)+j*9;
+  for(const X of [px0,px1]){box(rf,X-.12,yy-.12,X+.12,yy+.12,r3,r3+7,mat.metal);box(rf,X-.12,yy+5.8,X+.12,yy+6.04,r3,r3+8.35,mat.metal);}
+  for(let i=0;i<n;i++){const w=(px1-px0)/n;const p=new THREE.Mesh(new THREE.BoxGeometry(w-.25,.18,6.2),mat.pv);p.position.copy(W(px0+w*(i+.5),yy+2.95,r3+7.7));p.rotation.x=13*Math.PI/180;p.castShadow=p.receiveShadow=true;rf.add(p);}}
+ /* tulsi planter in the north-east */
+ box(rf,tx(27),ty(36),tx(28.5),ty(37.5),r3,r3+2,mat.terra);const tl=new THREE.Mesh(new THREE.IcosahedronGeometry(.9,1),mat.leaf);tl.position.copy(W(tx(27.75),ty(36.75),r3+2.7));rf.add(tl);
+ /* ---- rainwater: pipe, first flush, filter, sump, recharge well ---- */
+ const w=groups.water,ex=S.set?28.8:29.3;
+ const pipe=(a,b)=>{const d=b.clone().sub(a);const m=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,d.length(),10),mat.water);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());w.add(m);};
+ const top=W(ex,ty(38),r3+.2),bot=W(ex,ty(38),1.2),filt=W(ex,ty(34),1),sump=W(ex,ty(30),-2);
+ pipe(top,bot);pipe(bot,filt);pipe(filt,sump);pipe(sump,W(ex,ty(24),-2));
+ box(w,ex-.6,ty(34)-.6,ex+.6,ty(34)+.6,0,1.8,mat.conc);
+ box(w,tx(30)-7,ty(28),ex,ty(37),-6,-1.3,mat.water,false);
+ const rc=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,8,20),mat.water);rc.position.copy(W(ex,ty(23),-5));w.add(rc);
+ label(w,'Filter + first flush','rainwater',ex+2,ty(34),4,'rgba(25,90,140,.9)');label(w,'Recharge well','overflow to ground',ex+3,ty(23),2,'rgba(25,90,140,.9)');
+ /* ---- labels, furniture, lamps ---- */
+ for(const r of ROOMS){const d=dims(r),fl=r[1],base=fl==='gf'?y1:y2;
+  label(groups[fl==='gf'?'labg':'labf'],name(r),d.lab,d.cx,d.cy,base+6);
+  const lm=Math.round(r[5]*d.area/(.6*.8)),watts=Math.max(6,Math.round(lm/100));
+  const lg=groups[fl==='gf'?'lamg':'lamf'];
+  const disc=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.15,16),mat.lamp);disc.position.copy(W(d.cx,d.cy,base+H-.4));lg.add(disc);
+  const pl=new THREE.PointLight(r[5]===300?0xfff1d8:0xffc98a,0,18,1.6);pl.position.copy(W(d.cx,d.cy,base+7.5));lg.add(pl);lamps.push({pl,watts,fl});
+  furnish(groups[fl==='gf'?'furng':'furnf'],r,d,base);}
+ /* gate lamps */
+ for(const X of [.4,tx(12.6)]){const s=new THREE.Mesh(new THREE.SphereGeometry(.35),mat.lamp);s.position.copy(W(X,.3,5.5));g.add(s);}
+ /* ---- vaastu grid ---- */
+ const cols=[['NW · Vayu','#d8a53a'],['N · Kubera','#3f8fd0'],['NE · Ishanya','#46b4d6'],['W · Varuna','#6d7fb0'],['Centre · Brahma','#e6d85a'],['E · Indra','#55a85a'],['SW · Nairutya','#8a6a48'],['S · Yama','#b0604a'],['SE · Agni','#e0662f']];
+ cols.forEach((c,i)=>{const x=(i%3)*10,y=30-Math.floor(i/3)*13.33+ (i<3?0:0);const y0=[26.67,13.33,0][Math.floor(i/3)];
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(9.7,13),new THREE.MeshBasicMaterial({color:c[1],transparent:true,opacity:.35,depthTest:false,side:2}));m.rotation.x=-Math.PI/2;m.position.copy(W(x+5,y0+6.67,y3+9));groups.vaa.add(m);label(groups.vaa,c[0],'',x+5,y0+6.67,y3+9.5);});
+ buildFlows();update();
+}
+function furnish(g,r,d,h){
+ const {a,b,c,d:e,cx,cy,w,l}=d,B=(x0,y0,x1,y1,h0,h1,m)=>box(g,x0,y0,x1,y1,h+h0,h+h1,m);
+ const id=r[0],nm=name(r);
+ const bed=()=>{const bw=Math.min(5,w-3);B(c-6.6,cy-bw/2,c-.3,cy+bw/2,0,1.2,mat.wood);B(c-6.4,cy-bw/2+.2,c-.5,cy+bw/2-.2,1.2,1.8,mat.bed);B(c-1.8,cy-bw/2+.5,c-.7,cy+bw/2-.5,1.8,2.2,mat.white);B(a+.3,b+.3,a+2,b+4,0,6.5,mat.wood);};
+ const desk=(x,y)=>{B(x-2,y-.9,x+2,y+.9,2.3,2.55,mat.wood);B(x-1.9,y-.8,x-1.7,y+.8,0,2.3,mat.metal);B(x+1.7,y-.8,x+1.9,y+.8,0,2.3,mat.metal);B(x-.8,y+.2,x+.8,y+.35,2.55,3.6,mat.black);B(x-.8,y-2.2,x+.8,y-.9,1.4,1.6,mat.fabric);B(x-.8,y-2.3,x+.8,y-2.1,1.6,3.3,mat.fabric);};
+ const puja=(x,y)=>{B(x-1.3,y-.7,x+1.3,y+.7,0,1.6,mat.wood);B(x-1,y-.3,x+1,y+.5,1.6,1.8,mat.granite);B(x-.5,y,x+.5,y+.4,1.8,3,mat.brass);};
+ if(nm.startsWith('Study')){desk(cx-2,b+3.5);puja(c-1.8,e-1.2);B(a+.3,b+.3,a+4,b+1.3,0,1.5,mat.fabric);}
+ else if(nm.startsWith('Children')){bed();puja(c-1.8,e-1.2);}
+ else if(/bedroom|Master/.test(nm))bed();
+ else if(id.endsWith('kit')){B(a+.2,e-2.2,c-.2,e-.2,0,2.7,mat.plaster);
+   if(id==='f_kit'){B(c-2.2,b+.2,c-.2,e-.2,0,2.85,mat.granite);B(c-1.8,cy-1,c-.6,cy+1,2.85,3,mat.black);B(a+.2,b+.2,a+2.6,b+2.6,0,6,mat.white);}
+   else{B(a+.2,e-2.3,c-.2,e-.2,2.7,2.85,mat.granite);B(c-3.5,e-1.8,c-1.5,e-.7,2.85,3,mat.black);B(a+.2,b+.2,a+2.6,b+2.6,0,6,mat.white);}}
+ else if(id.endsWith('liv')){B(cx-3,b+.3,cx+3,b+2.8,0,1.4,mat.fabric);B(cx-3,b+.3,cx+3,b+1,1.4,3,mat.fabric);B(cx-1.6,cy-1,cx+1.6,cy+.8,0,1.3,mat.wood);B(cx-3,e-1.3,cx+3,e-.4,0,1.6,mat.wood);B(cx-2,e-.7,cx+2,e-.5,2.2,4.6,mat.black);}
+ else if(id==='g_off'){desk(cx+2,cy+.8);desk(cx-3,cy+.8);B(c-1.4,b+.3,c-.3,e-.3,0,6,mat.wood);}
+ else if(id.includes('toi')){B(c-1.8,e-2.6,c-.5,e-.4,0,1.4,mat.white);B(a+.3,b+.3,a+2,b+1.6,2.3,2.8,mat.white);}
+ else if(id.endsWith('man')){if(nm.startsWith('Mandir'))puja(cx,e-1);else{B(a+.2,b+.2,a+1.4,e-.2,0,6,mat.wood);B(a+1.6,e-1.4,c-.2,e-.2,0,6,mat.wood);}}
+ else if(id==='g_sto'){B(a+.2,e-1.3,c-.2,e-.2,0,6,mat.wood);}
+ else if(id==='g_par'){const X=tx(8.5);box(g,X-2.6,1.5,X+2.6,13,PL+.9,PL+2.6,M({color:0x8c2f2f,metalness:.3,roughness:.4}));box(g,X-2.4,4,X+2.4,9.5,PL+2.6,PL+4,mat.glass);for(const xx of [X-2.7,X+2.3])for(const yy of [2.6,10])box(g,xx,yy,xx+.4,yy+1.8,PL,PL+1.7,mat.black);}
+ if(id.endsWith('bed')||id==='g_bed'){}
+ if(id==='g_bed'||id==='f_bed'){const r2=rect(r[1],r[1]==='gf'?[257.6,212.7,289.4,317.2]:[245.9,240.2,277.2,343]);box(g,r2[0],r2[1],r2[2],r2[3],h,h+7,mat.wood);}
+}
+/* ---------- air flow particles ---------- */
+function opPoint(r,o){const d=dims(r);const h=(r[1]==='gf'?PL:PL+FH)+5;
+ if(o.k==='N')return W(d.cx,d.d+1.6,h);if(o.k==='S')return W(d.cx,d.b-2,h);if(o.k==='E')return W(d.c+1.6,d.cy,h);
+ if(o.k==='T'){const s=rect('ff',[177,124.4,239.4,202.5]);return W((s[0]+s[2])/2,(s[1]+s[3])/2,h+2);}
+ const x=Math.max(d.a,Math.min(d.c,tx(7))),y=Math.max(d.b,Math.min(d.d,ty(16)));
+ return W(Math.abs(x-d.cx)<1?d.a:x,y===d.cy?d.b:y,h);}
+function buildFlows(){
+ if(!renderer)return;
+ for(const k of ['flowg','flowf'])groups[k].clear();flows=[];arrows=[];
+ const geo=new THREE.SphereGeometry(.22,6,6);
+ for(const r of ROOMS){if(r[0].endsWith('par')||r[0].endsWith('bal'))continue;const a=air(r),d=a.d,h=(r[1]==='gf'?PL:PL+FH);
+  const col=a.ach>=6?0x2fbf71:a.ach>=2?0xf0b429:0xe4534a;
+  const pts=[opPoint(r,a.inn),W(d.cx,d.cy,h+4.5),a.out===a.inn?W(d.cx,d.cy,h+8):opPoint(r,a.out)];
+  if(a.out.k==='T')pts.push(pts[2].clone().setY(PL+2*FH+8));
+  const curve=new THREE.CatmullRomCurve3(pts);const gr=groups[r[1]==='gf'?'flowg':'flowf'];
+  const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(30)),new THREE.LineBasicMaterial({color:col,transparent:true,opacity:.55}));gr.add(line);
+  const m=new THREE.MeshBasicMaterial({color:col});
+  for(let i=0;i<5;i++){const s=new THREE.Mesh(geo,m);gr.add(s);flows.push({s,curve,t:i/5,sp:.04+Math.min(a.ach,30)/120});}}
+ const se=SEASONS[S.season],to=(se.from+180)*Math.PI/180,dir=new THREE.Vector3(Math.sin(to),0,-Math.cos(to));
+ const perp=new THREE.Vector3(-dir.z,0,dir.x);
+ for(let i=-2;i<=2;i++){const ar=new THREE.ArrowHelper(dir,new THREE.Vector3(),7,0x2aa8e0,2,1.2);groups.flowg.add(ar);
+  arrows.push({ar,base:dir.clone().multiplyScalar(-34).addScaledVector(perp,i*9).setY(24),dir,sp:se.v*3,t:(i+2)*.17});}
+}
+/* ---------- sun ---------- */
+const hemi=new THREE.HemisphereLight(0xcfe6ff,0x7a6a52,1);scene.add(hemi);
+const sunL=new THREE.DirectionalLight(0xffffff,2.4);sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);
+Object.assign(sunL.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:10,far:260});sunL.shadow.bias=-.0004;sunL.shadow.normalBias=.15;scene.add(sunL);scene.add(sunL.target);
+const sunBall=new THREE.Mesh(new THREE.SphereGeometry(1.8,20,20),new THREE.MeshBasicMaterial({color:0xffd34d}));scene.add(sunBall);
+function solar(day,hr){const rad=Math.PI/180,dec=23.45*rad*Math.sin(2*Math.PI*(284+day)/365),H=15*(hr-12)*rad,p=LAT*rad;
+ const alt=Math.asin(Math.sin(p)*Math.sin(dec)+Math.cos(p)*Math.cos(dec)*Math.cos(H));
+ // east, north, up components of the sun direction
+ const e=-Math.cos(dec)*Math.sin(H), n=Math.cos(p)*Math.sin(dec)-Math.sin(p)*Math.cos(dec)*Math.cos(H);
+ return {alt:alt/rad,az:(Math.atan2(e,n)/rad+360)%360,v:new THREE.Vector3(e,Math.sin(alt),-n)};}
+function lightScene(){
+ const se=SEASONS[S.season],s=solar(se.day,S.time),day=Math.max(0,Math.min(1,s.alt/12));
+ sunL.position.copy(s.v).multiplyScalar(110);sunL.intensity=2.4*day;sunL.color.setHSL(.11,.8,.6+.35*Math.min(1,s.alt/40));
+ sunBall.position.copy(s.v).multiplyScalar(60);sunBall.visible=S.sunpath&&s.alt>0;
+ hemi.intensity=.22+.9*day;
+ scene.background=new THREE.Color(0x0d1426).lerp(new THREE.Color(se.n==='Monsoon'?0xaebdca:0xbfdcf0),day);
+ const night=day<.6;mat.lamp.emissiveIntensity=night?1.4:0;
+ for(const L of lamps)L.pl.intensity=night?L.watts*1.1+9:0;
+ if(groups){groups.sun.clear();if(S.sunpath){const pts=[];for(let h=5.5;h<=19;h+=.25){const q=solar(se.day,h);if(q.alt>0)pts.push(q.v.clone().multiplyScalar(60));}
+  groups.sun.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xf2a900})));}}
+ const hh=Math.floor(S.time),mm=String(Math.round((S.time-hh)*60)).padStart(2,'0');
+ const faces=[['south front',180],['west wall',270],['east wall',90],['north wall',0]].filter(f=>s.alt>0&&Math.cos((s.az-f[1])*Math.PI/180)>.15).map(f=>f[0]);
+ const noon=solar(se.day,12);
+ document.getElementById('sunInfo').innerHTML=`<b>${hh}:${mm}</b> solar time, ${se.d}. `+(s.alt>0?`Sun ${s.alt.toFixed(0)}° high, bearing ${s.az.toFixed(0)}°. Direct sun on: ${faces.join(', ')||'mainly the roof'}.`:'Sun is down; room lights are on.')+`<br>Noon sun is ${noon.alt.toFixed(0)}° high ${noon.az>90&&noon.az<270?'in the south':'slightly NORTH of overhead, so the south front gets no direct noon sun'}.`;
+ hud.innerHTML=`<b>${se.n}</b> · wind from ${compass(se.from)} about ${se.v} m/s · ${se.T}<br><span class="m">Air paths: green ≥6 air changes/hour, amber 2–6, red under 2</span>`;
+}
+const compass=d=>['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round(d/22.5)%16];
+
+/* ---------- panel ---------- */
+const VAA=[
+ ['NE room (GF)','Master bedroom here is discouraged','Use as study + puja','ok','bad'],
+ ['NE room (FF)','Master bedroom discouraged','Children, study or puja','ok','bad'],
+ ['Kitchen FF, south-east','Agni corner, the preferred kitchen','Keep; cook facing east','ok','ok'],
+ ['Kitchen GF, north-west','Accepted second choice','Keep; cook facing east','mid','mid'],
+ ['NW bedroom (FF)','Good for guests or children, not the head of house','Main bedroom only if you accept this','mid','mid'],
+ ['South-west','Should hold the heaviest, owner’s space','Stair and water tank sit here; no SW bedroom without redrawing','mid','mid'],
+ ['Mandir, west','North-east preferred','Puja moves to NE rooms','ok','mid'],
+ ['Toilet, north','North-west preferred','NW toilet is fine; north one needs a redraw','mid','mid'],
+ ['Stair, south-west / west','Favoured','Keep','ok','ok'],
+ ['Parking, south-west','North-west or south-east preferred','Unchanged: gate position fixes it','bad','bad'],
+ ['Centre','Keep open and light','Living and passage, no toilet or stair','ok','ok'],
+ ['Water sump and recharge','North-east preferred','Placed on the NE side','ok','ok'],
+ ['Overhead tank','South-west preferred','On the stair room roof','ok','ok']];
+const RAIN=[1.6,7.1,14.7,61.7,128.7,110.3,116.4,162.7,208.3,186.4,64.5,15.4];
+function tabs(){
+ const t=document.getElementById('tab'),se=SEASONS[S.season];let h='';
+ if(S.tab==='air'){
+  h=`<p>${se.tip}</p><table><tr><th>Room</th><th>Air changes/h</th><th>Window ÷ floor</th></tr>`;
+  for(const r of ROOMS){if(/par|bal/.test(r[0]))continue;const a=air(r),c=a.ach>=6?'ok':a.ach>=2?'mid':'bad';
+   h+=`<tr><td>${r[1]==='gf'?'G':'1'} · ${name(r)}</td><td class="${c}">${a.ach.toFixed(1)}</td><td class="${a.ratio>=.1?'ok':'bad'}">${(a.ratio*100).toFixed(0)}%</td></tr>`;}
+  h+=`</table><p class="m">All four seasons, rooms under 2 air changes: ${SEASONS.map(s=>s.n+' '+ROOMS.filter(r=>!/par|bal/.test(r[0])&&air(r,s).ach<2).length).join(' · ')}.</p><p class="m">Window ÷ floor counts openings to outdoors or the shaft; 10% is a common by-law minimum. These are hand-formula screening estimates with windows open and assumed urban wind shelter. They are not a CFD study, so use them to compare options and use ceiling fans in still weather.</p>`;
+ } else if(S.tab==='heat'){
+  const noon=d=>solar(d,12).alt;
+  h=`<p>In Bengaluru the south front is not the main heat problem. The <b>roof</b> and the <b>west</b> are. The south gets its direct sun mostly in the cooler months.</p>
+  <table><tr><th>Where</th><th>Method in the model</th></tr>
+  <tr><td>Roof</td><td>White cool tiles over waterproofing, plus insulation (filler slab, or 50 mm XPS/foam concrete). Solar panels shade part of it.</td></tr>
+  <tr><td>West wall</td><td>230 mm wall, no large windows. Where you have access, use rat-trap bond or a cavity for an air gap.</td></tr>
+  <tr><td>South windows</td><td>600 mm chajja. Shades a 1.2 m window at noon when the sun’s profile angle is above about 66°; lower winter sun (${noon(355).toFixed(0)}°) gets in partly.</td></tr>
+  <tr><td>East windows</td><td>Small chajja; add external blinds for low morning sun.</td></tr>
+  <tr><td>Hot air escape</td><td>Open shaft with rain cowl, and the stair room with high louvres as a solar chimney.</td></tr>
+  <tr><td>Masonry</td><td>Fly-ash bricks, AAC or stabilised earth blocks; lime or cement-lime plaster; terracotta jaali.</td></tr></table>
+  <h2>Ground floor vs first floor</h2><p class="m">Put day use (office, living, cooking) downstairs in April. The first floor under the roof warms more, so night-flush it through the stair chimney.</p>`;
+ } else if(S.tab==='vaa'){
+  h=`<p>This layout <b>cannot be fully Vaastu-compliant</b> without moving walls and the stair. “Suggested use” keeps your walls and only changes what rooms are for. Vaastu is a traditional practice; the air and sun figures are the physics part.</p>
+  <div class="row"><button data-use="vaastu" class="${S.use==='vaastu'?'on':''}">Suggested use</button><button data-use="drawn" class="${S.use==='drawn'?'on':''}">As drawn</button></div>
+  <table><tr><th>Place</th><th>Vaastu guidance and action</th></tr>`;
+  for(const v of VAA){const c=S.use==='vaastu'?v[3]:v[4];h+=`<tr><td class="${c}">${c==='ok'?'✓':c==='mid'?'~':'✗'} ${v[0]}</td><td>${v[1]}${S.use==='vaastu'?'. '+v[2]:''}</td></tr>`;}
+  h+='</table><p class="m">Turn on “Vaastu zones” under View to see the nine zones over the house.</p>';
+ } else if(S.tab==='water'){
+  const area=(tx(30))*(ty(40)-2.5)*FT2,yr=area*RAIN.reduce((a,b)=>a+b)*.85;
+  h=`<h2>Rainwater</h2><p>Roof about <b>${area.toFixed(0)} m²</b> × 1,078 mm a year × 0.85 runoff = <b>${Math.round(yr/1000)} kL a year</b>. That is about ${Math.round(yr/(5*135*365)*100)}% of what 5 people use at 135 L each a day.</p>
+  <div class="bar">${RAIN.map(v=>`<div style="height:${v/208.3*100}%" title="${v} mm"></div>`).join('')}</div><div class="lab">${[...'JFMAMJJASOND'].map(m=>`<span>${m}</span>`).join('')}</div>
+  <p class="m">Monthly rain, mm (IMD 1991–2020).</p>
+  <p>Roof outlets → leaf screen → first-flush diverter → sand/charcoal filter → <b>6,000–8,000 L sump</b> → overflow to a recharge well. Have an engineer place the well and sump clear of the foundations.</p>
+  <h2>Solar and energy</h2><p><b>3 kWp</b> rooftop solar at an assumed 4 units per kWp a day gives about <b>360 units a month</b>. If your use stays below that, yearly electricity can net to about zero. Add a solar water heater, BLDC fans and greywater reuse for the garden.</p>
+  <p class="m">“Zero environmental impact” is not achievable for any new building. Net-zero electricity, plus lower-carbon materials, is the realistic target.</p>`;
+ } else {
+  h=`<h2>Lighting plan (LED, about 100 lm per watt)</h2><table><tr><th>Room</th><th>Target lux</th><th>LED watts</th></tr>`;let sum=0;
+  for(const r of ROOMS){const d=dims(r),w=Math.max(6,Math.round(r[5]*d.area/(.6*.8)/100));sum+=w;h+=`<tr><td>${r[1]==='gf'?'G':'1'} · ${name(r)}</td><td>${r[5]}</td><td>${w}</td></tr>`;}
+  h+=`</table><p><b>${sum} W</b> in total for general light. Add task lights at the kitchen counter and desks. Drag the time slider past 18:30 to see the lights.</p>`;
+ }
+ t.innerHTML=h;
+}
+/* ---------- controls ---------- */
+function buttons(id,items,cur,fn){const el=document.getElementById(id);el.innerHTML='';for(const [k,l] of items){const b=document.createElement('button');b.textContent=l;b.className=String(k)===String(cur())?'on':'';b.onclick=()=>{fn(k);buttons(id,items,cur,fn);};el.appendChild(b);}}
+buttons('vView',[['all','Whole house'],['open','Roof off'],['gf','Ground floor'],['ff','First floor'],['top','Top plan']],()=>S.view,k=>{S.view=k;
+ if(k==='top'){camera.position.set(0,105,.1);}else camera.position.set(...(k==='all'?[52,52,68]:[30,66,52]));update();});
+buttons('vSet',[[true,'With 0.7 m north + east gap'],[false,'As drawn (to boundary)']],()=>S.set,k=>{S.set=k;setNote();build();tabs();});
+function setNote(){document.getElementById('setNote').textContent=S.set?'Recommended. Adds windows on two sides. Rooms get about 8% narrower and 6% shallower (labels show the new sizes).':'Your plan exactly. East, west and north walls touch the boundary, so no windows there. Check the air table: this is much worse.';}
+buttons('vSeason',SEASONS.map((s,i)=>[i,s.n]),()=>S.season,k=>{S.season=k;buildFlows();update();tabs();});
+buttons('vTab',[['air','Air'],['heat','Heat'],['vaa','Vaastu'],['water','Water + solar'],['light','Lighting']],()=>S.tab,k=>{S.tab=k;tabs();});
+const layers=document.getElementById('layers');
+for(const [k,l] of [['lab','Room names'],['wind','Air flow'],['sunpath','Sun path'],['furn','Furniture'],['water','Rainwater'],['vaa','Vaastu zones']]){
+ const e=document.createElement('label');e.innerHTML=`<input type="checkbox" ${S[k]?'checked':''}> ${l}`;e.firstChild.onchange=ev=>{S[k]=ev.target.checked;update();};layers.appendChild(e);}
+document.getElementById('time').oninput=e=>{S.time=+e.target.value;lightScene();};
+document.getElementById('tab').onclick=e=>{const u=e.target.dataset.use;if(u){S.use=u;build();tabs();}};
+function update(){
+ if(!renderer||!groups)return;
+ const v=S.view,roof=v==='all',ff=v!=='gf';
+ groups.gf.visible=true;groups.ff.visible=ff;groups.roof.visible=roof;
+ const showG=v==='gf',showF=ff&&v!=='all';
+ groups.labg.visible=S.lab&&showG;groups.labf.visible=S.lab&&showF;
+ groups.furng.visible=S.furn;groups.furnf.visible=S.furn&&ff;
+ groups.lamg.visible=true;groups.lamf.visible=ff;
+ groups.flowg.visible=S.wind;groups.flowf.visible=S.wind&&ff;
+ groups.water.visible=S.water;groups.vaa.visible=S.vaa;
+ lightScene();
+}
+setNote();tabs();
+if(renderer){
+ build();
+ const size=()=>{const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.fov=w/h<1?58:42;camera.updateProjectionMatrix();};
+ addEventListener('resize',size);size();
+ const clock=new THREE.Clock(),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);
+  if(!still){for(const f of flows){f.t=(f.t+dt*f.sp*2)%1;f.s.position.copy(f.curve.getPoint(f.t));}
+   for(const a of arrows){a.t=(a.t+dt*a.sp/22)%1;a.ar.position.copy(a.base).addScaledVector(a.dir,a.t*14);}}
+  else{for(const f of flows)f.s.position.copy(f.curve.getPoint(f.t));for(const a of arrows)a.ar.position.copy(a.base);}
+  controls.update();renderer.render(scene,camera);});
+}
+window.__t={S,build,update,tabs,air,ROOMS,SEASONS,camera,buildFlows};
+</script>
+</body>
+</html>
